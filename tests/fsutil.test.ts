@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import path from 'node:path';
 import { mkdtempSync, promises as fs, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { exists, listDirs, listFiles, readText, stamp, toPosix, today } from '../src/server/fsutil';
+import { exists, listDirs, listFiles, readText, stamp, toPosix, today, writeBinaryAtomic, writeFileAtomic } from '../src/server/fsutil';
 
 describe('names and dates', () => {
   it('writes paths with forward slashes on every system', () => {
@@ -41,5 +41,22 @@ describe('reading and listing', () => {
     expect(await listDirs(dir)).toEqual(['sub']);
     expect(await listFiles(path.join(dir, 'nope'), () => true)).toEqual([]);
     expect(await listDirs(path.join(dir, 'nope'))).toEqual([]);
+  });
+});
+
+describe('atomic writes', () => {
+  it('creates folders, replaces the file and leaves no temporary files', async () => {
+    const target = path.join(dir, 'deep', 'er', 'cp.md');
+    await writeFileAtomic(target, 'one');
+    await writeFileAtomic(target, 'two ✓');
+    expect(await fs.readFile(target, 'utf8')).toBe('two ✓');
+    expect(await fs.readdir(path.dirname(target))).toEqual(['cp.md']);
+  });
+
+  it('writes binary data the same way', async () => {
+    const target = path.join(dir, 'img', 'a.png');
+    await writeBinaryAtomic(target, new Uint8Array([137, 80, 78, 71]));
+    expect([...(await fs.readFile(target))]).toEqual([137, 80, 78, 71]);
+    expect(await fs.readdir(path.dirname(target))).toEqual(['a.png']);
   });
 });
