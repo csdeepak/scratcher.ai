@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import path from 'node:path';
 import { mkdtempSync, promises as fs, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { exists, listDirs, listFiles, readText, stamp, toPosix, today, writeBinaryAtomic, writeFileAtomic } from '../src/server/fsutil';
+import { exists, listDirs, listFiles, moveDir, moveFile, readText, removeFile, stamp, toPosix, today, writeBinaryAtomic, writeFileAtomic } from '../src/server/fsutil';
 
 describe('names and dates', () => {
   it('writes paths with forward slashes on every system', () => {
@@ -58,5 +58,24 @@ describe('atomic writes', () => {
     await writeBinaryAtomic(target, new Uint8Array([137, 80, 78, 71]));
     expect([...(await fs.readFile(target))]).toEqual([137, 80, 78, 71]);
     expect(await fs.readdir(path.dirname(target))).toEqual(['a.png']);
+  });
+});
+
+describe('moving and removing', () => {
+  it('moves files and folders into folders that do not exist yet', async () => {
+    await fs.writeFile(path.join(dir, 'a.md'), 'a');
+    await moveFile(path.join(dir, 'a.md'), path.join(dir, 'x', 'y', 'a.md'));
+    expect(await readText(path.join(dir, 'x', 'y', 'a.md'))).toBe('a');
+    expect(await exists(path.join(dir, 'a.md'))).toBe(false);
+    await moveDir(path.join(dir, 'x'), path.join(dir, 'moved', 'x'));
+    expect(await readText(path.join(dir, 'moved', 'x', 'y', 'a.md'))).toBe('a');
+    expect(await exists(path.join(dir, 'x'))).toBe(false);
+  });
+
+  it('removes a file, and does not mind one that is already gone', async () => {
+    await fs.writeFile(path.join(dir, 'a.md'), 'a');
+    await removeFile(path.join(dir, 'a.md'));
+    await removeFile(path.join(dir, 'a.md'));
+    expect(await exists(path.join(dir, 'a.md'))).toBe(false);
   });
 });
