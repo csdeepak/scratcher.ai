@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import path from 'node:path';
 import { mkdtempSync, promises as fs, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { exists, listDirs, listFiles, moveDir, moveFile, readText, removeFile, stamp, toPosix, today, writeBinaryAtomic, writeFileAtomic } from '../src/server/fsutil';
+import { eachLimit, exists, listDirs, listFiles, moveDir, moveFile, readText, removeFile, stamp, toPosix, today, writeBinaryAtomic, writeFileAtomic } from '../src/server/fsutil';
 
 describe('names and dates', () => {
   it('writes paths with forward slashes on every system', () => {
@@ -77,5 +77,30 @@ describe('moving and removing', () => {
     await removeFile(path.join(dir, 'a.md'));
     await removeFile(path.join(dir, 'a.md'));
     expect(await exists(path.join(dir, 'a.md'))).toBe(false);
+  });
+});
+
+describe('eachLimit', () => {
+  it('runs every item, starting them in order, never more than the limit at once', async () => {
+    const started: number[] = [];
+    let running = 0;
+    let most = 0;
+    await eachLimit([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+      started.push(n);
+      running++;
+      most = Math.max(most, running);
+      await new Promise((r) => setTimeout(r, 5 + (n % 3) * 3));
+      running--;
+    });
+    expect(started).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(most).toBe(3);
+  });
+
+  it('does nothing for an empty list', async () => {
+    let calls = 0;
+    await eachLimit([], 4, async () => {
+      calls++;
+    });
+    expect(calls).toBe(0);
   });
 });
