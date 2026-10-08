@@ -104,3 +104,16 @@ describe('eachLimit', () => {
     expect(calls).toBe(0);
   });
 });
+
+describe('eachLimit with a limit below one', () => {
+  it('still runs every item, one at a time', async () => {
+    const seen: string[] = [];
+    await eachLimit(['a', 'b'], 0, async (s) => {
+      seen.push(s);
+    });
+    await eachLimit(['c'], -2, async (s) => {
+      seen.push(s);
+    });
+    expect(seen).toEqual(['a', 'b', 'c']);
+  });
+});

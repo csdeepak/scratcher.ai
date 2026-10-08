@@ -150,5 +150,7 @@ export async function eachLimit<T>(items: T[], limit: number, fn: (item: T) => P
       await fn(item);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  // A limit below one would start no workers and silently skip every item.
+  const workers = Math.min(Math.max(1, Math.floor(limit) || 1), items.length);
+  await Promise.all(Array.from({ length: workers }, worker));
 }
