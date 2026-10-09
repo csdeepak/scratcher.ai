@@ -37,3 +37,22 @@ describe('History', () => {
     expect(await h.read('rm-other')).toEqual([]);
   });
 });
+
+describe('History coalescing', () => {
+  it('folds quick edits to one checkpoint into one entry', async () => {
+    h.record(entry({ before: 'a', after: 'ab' }), { coalesce: true });
+    h.record(entry({ before: 'ab', after: 'abc', title: 'Vectors 2' }), { coalesce: true });
+    const all = await h.read('rm-1');
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatchObject({ before: 'a', after: 'abc', title: 'Vectors 2' });
+  });
+
+  it('drops edits that end where they started, and keeps sources apart', async () => {
+    h.record(entry({ before: 'a', after: 'b' }), { coalesce: true });
+    h.record(entry({ before: 'b', after: 'a' }), { coalesce: true });
+    expect(await h.read('rm-1')).toEqual([]);
+    h.record(entry({ before: 'a', after: 'b' }), { coalesce: true });
+    h.record(entry({ source: 'external', before: 'b', after: 'c' }), { coalesce: true });
+    expect((await h.read('rm-1')).map((e) => e.source)).toEqual(['app', 'external']);
+  });
+});
