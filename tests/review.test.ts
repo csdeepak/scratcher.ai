@@ -1,7 +1,10 @@
 // The review queue: outside edits to look over and held changes to decide on (src/server/review.ts).
 
 import { describe, expect, it } from 'vitest';
-import { ReviewStore } from '../src/server/review';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { ReviewStore, reviewFile } from '../src/server/review';
 
 type NewItem = Parameters<ReviewStore['add']>[0];
 const item = (o: Partial<NewItem> = {}): NewItem => ({
@@ -53,5 +56,40 @@ describe('ReviewStore: created and deleted', () => {
     expect(r.forRoadmap('rm-2')).toEqual([]);
     r.removeForRoadmap('rm-1');
     expect(r.items).toEqual([]);
+  });
+});
+
+describe('ReviewStore: held changes and the file', () => {
+  it('keeps the latest before and after of a held change', () => {
+    const r = new ReviewStore('unused.json');
+    r.add(item({ kind: 'held', changes: [{ field: 'status', before: 'learning', after: 'complete', reason: 'yours' }] }));
+    r.add(item({ kind: 'held', stale: true, changes: [{ field: 'status', before: 'practising', after: 'complete' }] }));
+    expect(r.items).toHaveLength(1);
+    expect(r.items[0]!.changes).toEqual([{ field: 'status', before: 'practising', after: 'complete', reason: 'yours' }]);
+    expect(r.items[0]!.stale).toBe(true);
+  });
+
+  it('saves and loads, and starts empty from a missing or damaged file', async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'waymark-review-'));
+    try {
+      const file = reviewFile(dir);
+      expect(file).toBe(path.join(dir, '.waymark', 'review.json'));
+      const r = new ReviewStore(file);
+      await r.load();
+      expect(r.items).toEqual([]);
+      r.add(item());
+      await r.save();
+      const again = new ReviewStore(file);
+      await again.load();
+      expect(again.items).toEqual(r.items);
+      writeFileSync(file, '{ not json');
+      await again.load();
+      expect(again.items).toEqual([]);
+      writeFileSync(file, '{"items": 5}');
+      await again.load();
+      expect(again.items).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
