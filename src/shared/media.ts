@@ -22,7 +22,7 @@ export function parseTimestamp(raw: string | number | null | undefined): number 
   const s = raw.trim().toLowerCase();
   if (!s) return null;
   if (/^\d+(\.\d+)?s?$/.test(s)) return Math.floor(parseFloat(s));
-  if (/^\d+(:\d{1,2}){1,2}$/.test(s)) return s.split(':').reduce((acc, p) => acc * 60 + Number(p), 0);
+  if (/^\d+(:[0-5]?\d){1,2}$/.test(s)) return s.split(':').reduce((acc, p) => acc * 60 + Number(p), 0);
   const m = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/.exec(s);
   if (m && (m[1] || m[2] || m[3])) return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
   return null;

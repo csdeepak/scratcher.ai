@@ -23,3 +23,12 @@ describe('parseTimestamp', () => {
     expect(parseTimestamp('h')).toBeNull();
   });
 });
+
+describe('parseTimestamp with impossible clock times', () => {
+  it('refuses minutes or seconds past 59 after the first part', () => {
+    expect(parseTimestamp('12:75')).toBeNull();
+    expect(parseTimestamp('1:60:00')).toBeNull();
+    expect(parseTimestamp('1:59:59')).toBe(7199);
+    expect(parseTimestamp('120:59')).toBe(7259);
+  });
+});
