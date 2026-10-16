@@ -1,7 +1,7 @@
 // Times in video links, the kinds of file a checkpoint can keep, and resource types (src/shared/media.ts).
 
 import { describe, expect, it } from 'vitest';
-import { parseTimestamp } from '../src/shared/media';
+import { formatTimestamp, parseTimestamp } from '../src/shared/media';
 
 describe('parseTimestamp', () => {
   it('reads seconds, clock times and h/m/s times', () => {
@@ -30,5 +30,18 @@ describe('parseTimestamp with impossible clock times', () => {
     expect(parseTimestamp('1:60:00')).toBeNull();
     expect(parseTimestamp('1:59:59')).toBe(7199);
     expect(parseTimestamp('120:59')).toBe(7259);
+  });
+});
+
+describe('formatTimestamp', () => {
+  it('writes times the way video players show them', () => {
+    expect(formatTimestamp(0)).toBe('0:00');
+    expect(formatTimestamp(59.9)).toBe('0:59');
+    expect(formatTimestamp(3600)).toBe('1:00:00');
+    expect(formatTimestamp(36061)).toBe('10:01:01');
+  });
+
+  it('round-trips with parseTimestamp', () => {
+    for (const s of [0, 5, 65, 750, 3599, 3723, 86399]) expect(parseTimestamp(formatTimestamp(s))).toBe(s);
   });
 });
