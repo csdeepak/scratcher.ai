@@ -1,7 +1,7 @@
 // Times in video links, the kinds of file a checkpoint can keep, and resource types (src/shared/media.ts).
 
 import { describe, expect, it } from 'vitest';
-import { formatTimestamp, parseTimestamp } from '../src/shared/media';
+import { MAX_ATTACHMENT_BYTES, MAX_MEDIA_BYTES, attachmentKind, extOf, formatTimestamp, isPlayable, maxBytesFor, parseTimestamp } from '../src/shared/media';
 
 describe('parseTimestamp', () => {
   it('reads seconds, clock times and h/m/s times', () => {
@@ -43,5 +43,25 @@ describe('formatTimestamp', () => {
 
   it('round-trips with parseTimestamp', () => {
     for (const s of [0, 5, 65, 750, 3599, 3723, 86399]) expect(parseTimestamp(formatTimestamp(s))).toBe(s);
+  });
+});
+
+describe('attachment kinds', () => {
+  it('goes by the last extension, in any case', () => {
+    expect(extOf('Notes.Final.PDF')).toBe('pdf');
+    expect(extOf('README')).toBe('');
+    expect(attachmentKind('clip.MOV')).toBe('video');
+    expect(attachmentKind('song.flac')).toBe('audio');
+    expect(attachmentKind('slides.pptx')).toBe('other');
+    expect(attachmentKind('setup.exe')).toBeNull();
+    expect(attachmentKind('backup.tar.gz')).toBeNull();
+  });
+
+  it('allows larger files only for video and audio', () => {
+    expect(isPlayable('talk.webm')).toBe(true);
+    expect(isPlayable('scan.pdf')).toBe(false);
+    expect(maxBytesFor('talk.webm')).toBe(MAX_MEDIA_BYTES);
+    expect(maxBytesFor('scan.pdf')).toBe(MAX_ATTACHMENT_BYTES);
+    expect(maxBytesFor('unknown.xyz')).toBe(MAX_ATTACHMENT_BYTES);
   });
 });
