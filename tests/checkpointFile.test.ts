@@ -20,3 +20,11 @@ describe('splitFrontMatter', () => {
     expect(err('---\ntitle: [x\n---\n')).toMatch(/not valid YAML/);
   });
 });
+
+describe('splitFrontMatter with files from other editors', () => {
+  it('accepts a byte-order mark, Windows line endings, a "..." end line and an empty header', () => {
+    expect(splitFrontMatter('\uFEFF---\r\ntitle: A\r\n---\r\nBody\r\n')).toEqual({ ok: true, data: { title: 'A' }, body: 'Body\n' });
+    expect(splitFrontMatter('---\ntitle: A\n...\nBody')).toEqual({ ok: true, data: { title: 'A' }, body: 'Body' });
+    expect(splitFrontMatter('---\n---\n')).toEqual({ ok: true, data: {}, body: '' });
+  });
+});
