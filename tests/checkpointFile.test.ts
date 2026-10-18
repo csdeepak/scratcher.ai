@@ -1,7 +1,7 @@
 // Reading and writing checkpoint and roadmap files (src/shared/checkpointFile.ts).
 
 import { describe, expect, it } from 'vitest';
-import { coerceResources, splitFrontMatter } from '../src/shared/checkpointFile';
+import { coerceResources, parseSections, splitFrontMatter } from '../src/shared/checkpointFile';
 
 describe('splitFrontMatter', () => {
   it('separates the YAML from the body', () => {
@@ -40,5 +40,18 @@ describe('coerceResources', () => {
   it('drops empty entries and unknown kinds', () => {
     expect(coerceResources([null, 5, {}, { title: 'Book', kind: 'podcast' }])).toEqual([{ title: 'Book', url: '' }]);
     expect(coerceResources('https://a.example')).toEqual([]);
+  });
+});
+
+describe('parseSections', () => {
+  it('joins a heading used twice and ignores headings inside code', () => {
+    const s = parseSections('# My notes\none\n# Content\n~~~\n# My notes\n~~~\n# My notes\ntwo');
+    expect(s.notes).toBe('one\n\ntwo');
+    expect(s.content).toBe('~~~\n# My notes\n~~~');
+  });
+
+  it('keeps unknown headings as text in the section above', () => {
+    expect(parseSections('# Content\nIntro\n# Random\nMore')).toEqual({ content: 'Intro\n# Random\nMore' });
+    expect(parseSections('# Notes #\nclosed heading')).toEqual({ notes: 'closed heading' });
   });
 });
