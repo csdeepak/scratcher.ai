@@ -1,7 +1,7 @@
 // Reading and writing checkpoint and roadmap files (src/shared/checkpointFile.ts).
 
 import { describe, expect, it } from 'vitest';
-import { splitFrontMatter } from '../src/shared/checkpointFile';
+import { coerceResources, splitFrontMatter } from '../src/shared/checkpointFile';
 
 describe('splitFrontMatter', () => {
   it('separates the YAML from the body', () => {
@@ -26,5 +26,19 @@ describe('splitFrontMatter with files from other editors', () => {
     expect(splitFrontMatter('\uFEFF---\r\ntitle: A\r\n---\r\nBody\r\n')).toEqual({ ok: true, data: { title: 'A' }, body: 'Body\n' });
     expect(splitFrontMatter('---\ntitle: A\n...\nBody')).toEqual({ ok: true, data: { title: 'A' }, body: 'Body' });
     expect(splitFrontMatter('---\n---\n')).toEqual({ ok: true, data: {}, body: '' });
+  });
+});
+
+describe('coerceResources', () => {
+  it('accepts plain links and the field names agents tend to use', () => {
+    expect(coerceResources(['https://a.example', '  '])).toEqual([{ title: 'https://a.example', url: 'https://a.example' }]);
+    expect(coerceResources([{ name: 'Guide', link: 'https://g.example', type: 'Docs', timestamp: '1:00', description: 'Start here' }])).toEqual([
+      { title: 'Guide', url: 'https://g.example', kind: 'docs', start: '1:00', note: 'Start here' },
+    ]);
+  });
+
+  it('drops empty entries and unknown kinds', () => {
+    expect(coerceResources([null, 5, {}, { title: 'Book', kind: 'podcast' }])).toEqual([{ title: 'Book', url: '' }]);
+    expect(coerceResources('https://a.example')).toEqual([]);
   });
 });
