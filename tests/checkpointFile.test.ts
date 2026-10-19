@@ -1,7 +1,7 @@
 // Reading and writing checkpoint and roadmap files (src/shared/checkpointFile.ts).
 
 import { describe, expect, it } from 'vitest';
-import { coerceResources, escapeSectionText, parseSections, splitFrontMatter } from '../src/shared/checkpointFile';
+import { coerceResources, escapeSectionText, parseRoadmapFile, parseSections, splitFrontMatter } from '../src/shared/checkpointFile';
 
 describe('splitFrontMatter', () => {
   it('separates the YAML from the body', () => {
@@ -62,5 +62,20 @@ describe('escapeSectionText', () => {
     expect(escapeSectionText('```\n# My notes\n```')).toBe('```\n# My notes\n```');
     expect(escapeSectionText('\n\n  text  \n\n')).toBe('  text  ');
     expect(escapeSectionText('')).toBe('');
+  });
+});
+
+describe('parseRoadmapFile', () => {
+  it('fills in defaults and warns about an unknown profile', () => {
+    const r = parseRoadmapFile('---\nid: rm-1\nprofile: Cooking\ncolor: Blue\nagentAccess: anything\nrev: -3\nowner: me\n---\n\nThe goal.\n', 'Folder name');
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value).toMatchObject({ id: 'rm-1', title: 'Folder name', profile: 'general', color: 'blue', agentAccess: 'review', rev: 0, overview: 'The goal.', extra: { owner: 'me' } });
+    expect(r.warnings).toEqual(['Unknown profile "cooking"; using general.']);
+  });
+
+  it('needs a valid id', () => {
+    expect(parseRoadmapFile('---\ntitle: No id\n---\n', 'x').ok).toBe(false);
+    expect(parseRoadmapFile('---\nid: "bad id"\n---\n', 'x').ok).toBe(false);
   });
 });
