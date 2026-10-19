@@ -1,7 +1,7 @@
 // Reading and writing checkpoint and roadmap files (src/shared/checkpointFile.ts).
 
 import { describe, expect, it } from 'vitest';
-import { coerceResources, parseSections, splitFrontMatter } from '../src/shared/checkpointFile';
+import { coerceResources, escapeSectionText, parseSections, splitFrontMatter } from '../src/shared/checkpointFile';
 
 describe('splitFrontMatter', () => {
   it('separates the YAML from the body', () => {
@@ -53,5 +53,14 @@ describe('parseSections', () => {
   it('keeps unknown headings as text in the section above', () => {
     expect(parseSections('# Content\nIntro\n# Random\nMore')).toEqual({ content: 'Intro\n# Random\nMore' });
     expect(parseSections('# Notes #\nclosed heading')).toEqual({ notes: 'closed heading' });
+  });
+});
+
+describe('escapeSectionText', () => {
+  it('demotes lines that would start another section, but not code or other headings', () => {
+    expect(escapeSectionText('Intro\n# Key takeaways\n# Chapter 1')).toBe('Intro\n## Key takeaways\n# Chapter 1');
+    expect(escapeSectionText('```\n# My notes\n```')).toBe('```\n# My notes\n```');
+    expect(escapeSectionText('\n\n  text  \n\n')).toBe('  text  ');
+    expect(escapeSectionText('')).toBe('');
   });
 });
