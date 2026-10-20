@@ -159,6 +159,7 @@ export function settableToFields(set: Settable, meta: RoadmapMeta): [FieldPath, 
 export function appendText(existing: unknown, addition: string): string {
   const cur = typeof existing === 'string' ? existing.replace(/\s+$/, '') : '';
   const add = addition.replace(/^\s*\n/, '').replace(/\s+$/, '');
+  if (!add) return cur;
   return cur ? `${cur}\n\n${add}` : add;
 }
 

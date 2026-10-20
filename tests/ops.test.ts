@@ -11,3 +11,11 @@ describe('appendText', () => {
     expect(appendText(undefined, '  First')).toBe('  First');
   });
 });
+
+describe('appendText with nothing to add', () => {
+  it('leaves the text as it was instead of adding blank lines', () => {
+    expect(appendText('Mine', '')).toBe('Mine');
+    expect(appendText('Mine\n', '  \n ')).toBe('Mine');
+    expect(appendText(undefined, '')).toBe('');
+  });
+});
