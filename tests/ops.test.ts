@@ -1,7 +1,8 @@
 // Helpers behind the change engine and agent proposals (src/shared/ops.ts).
 
 import { describe, expect, it } from 'vitest';
-import { appendText, normaliseSections } from '../src/shared/ops';
+import { appendText, normaliseSections, settableToFields, type Settable } from '../src/shared/ops';
+import { makeCheckpoint, testMeta } from './fixtures';
 
 describe('appendText', () => {
   it('adds below existing text with one blank line between', () => {
@@ -30,5 +31,24 @@ describe('normaliseSections', () => {
   it('demotes headings inside the text so it stays in its section', () => {
     expect(normaliseSections({ notes: 'a\n# Evidence\nb' }).sections.notes).toBe('a\n## Evidence\nb');
     expect(normaliseSections(undefined)).toEqual({ sections: {}, unknown: [] });
+  });
+});
+
+describe('settableToFields', () => {
+  it('cleans each value the way the file reader would', () => {
+    const set = {
+      title: '  Vectors ',
+      status: 'done',
+      prerequisites: ['cp-2', 'bad id'],
+      resources: [{ name: 'Video', link: 'https://v.example' }],
+      sections: { 'My notes': 'n' },
+    } as unknown as Settable;
+    expect(Object.fromEntries(settableToFields(set, testMeta({ profile: 'general' })))).toEqual({
+      title: 'Vectors',
+      status: 'complete',
+      prerequisites: ['cp-2'],
+      resources: [{ title: 'Video', url: 'https://v.example' }],
+      'sections.notes': 'n',
+    });
   });
 });
