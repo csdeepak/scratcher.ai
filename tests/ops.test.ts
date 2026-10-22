@@ -1,8 +1,8 @@
 // Helpers behind the change engine and agent proposals (src/shared/ops.ts).
 
 import { describe, expect, it } from 'vitest';
-import { appendText, normaliseSections, settableToFields, type Settable } from '../src/shared/ops';
 import { makeCheckpoint, testMeta } from './fixtures';
+import { appendText, normaliseSections, requiresTransitively, settableToFields, type Settable } from '../src/shared/ops';
 
 describe('appendText', () => {
   it('adds below existing text with one blank line between', () => {
@@ -50,5 +50,22 @@ describe('settableToFields', () => {
       resources: [{ title: 'Video', url: 'https://v.example' }],
       'sections.notes': 'n',
     });
+  });
+});
+
+describe('requiresTransitively', () => {
+  const cps = {
+    a: makeCheckpoint({ id: 'a', prerequisites: ['b'] }),
+    b: makeCheckpoint({ id: 'b', prerequisites: ['c', 'missing'] }),
+    c: makeCheckpoint({ id: 'c', prerequisites: ['a'] }),
+    d: makeCheckpoint({ id: 'd' }),
+  };
+
+  it('follows prerequisites through other checkpoints, even around a loop', () => {
+    expect(requiresTransitively(cps, 'a', 'c')).toBe(true);
+    expect(requiresTransitively(cps, 'c', 'b')).toBe(true);
+    expect(requiresTransitively(cps, 'a', 'a')).toBe(true);
+    expect(requiresTransitively(cps, 'a', 'd')).toBe(false);
+    expect(requiresTransitively(cps, 'd', 'a')).toBe(false);
   });
 });
