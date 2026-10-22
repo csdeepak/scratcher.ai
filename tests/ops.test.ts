@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { makeCheckpoint, testMeta } from './fixtures';
-import { appendText, normaliseSections, requiresTransitively, settableToFields, type Settable } from '../src/shared/ops';
+import { appendText, normaliseSections, parseChangeset, requiresTransitively, settableToFields, type Settable } from '../src/shared/ops';
 
 describe('appendText', () => {
   it('adds below existing text with one blank line between', () => {
@@ -67,5 +67,16 @@ describe('requiresTransitively', () => {
     expect(requiresTransitively(cps, 'a', 'a')).toBe(true);
     expect(requiresTransitively(cps, 'a', 'd')).toBe(false);
     expect(requiresTransitively(cps, 'd', 'a')).toBe(false);
+  });
+});
+
+describe('parseChangeset', () => {
+  it('fills in a title and author, and sets aside changes it cannot read', () => {
+    const r = parseChangeset({ changes: [{ op: 'nonsense' }, { op: 'delete', id: 'cp-1' }] });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value).toMatchObject({ schema: 'waymark-changeset/1', title: 'Proposed changes', author: 'agent', summary: '' });
+    expect(r.value.changes).toEqual([{ op: 'delete', id: 'cp-1' }]);
+    expect(r.value.invalid.map((i) => i.index)).toEqual([0]);
   });
 });
