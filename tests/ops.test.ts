@@ -80,3 +80,16 @@ describe('parseChangeset', () => {
     expect(r.value.invalid.map((i) => i.index)).toEqual([0]);
   });
 });
+
+describe('parseChangeset errors', () => {
+  const err = (v: unknown) => {
+    const r = parseChangeset(v);
+    return r.ok ? '' : r.error;
+  };
+
+  it('explains a changeset it cannot use at all', () => {
+    expect(err({ changes: [] })).toContain('at least one change');
+    expect(err({ title: 'x' })).toMatch(/^changes: /);
+    expect(err('text')).not.toBe('');
+  });
+});
