@@ -1,7 +1,8 @@
 // Reading and writing checkpoint and roadmap files (src/shared/checkpointFile.ts).
 
 import { describe, expect, it } from 'vitest';
-import { coerceResources, escapeSectionText, parseRoadmapFile, parseSections, splitFrontMatter } from '../src/shared/checkpointFile';
+import { coerceResources, escapeSectionText, parseCheckpoint, parseRoadmapFile, parseSections, splitFrontMatter } from '../src/shared/checkpointFile';
+import { PROFILES } from '../src/shared/profiles';
 
 describe('splitFrontMatter', () => {
   it('separates the YAML from the body', () => {
@@ -77,5 +78,26 @@ describe('parseRoadmapFile', () => {
   it('needs a valid id', () => {
     expect(parseRoadmapFile('---\ntitle: No id\n---\n', 'x').ok).toBe(false);
     expect(parseRoadmapFile('---\nid: "bad id"\n---\n', 'x').ok).toBe(false);
+  });
+});
+
+const parse = (fm: string) => {
+  const r = parseCheckpoint(`---\n${fm}\n---\n`, PROFILES.learning, 'From file name');
+  if (!r.ok) throw new Error(r.error);
+  return r.value;
+};
+
+describe('parseCheckpoint: loosely written values', () => {
+  it('reads yes/no words and numbers written as text', () => {
+    const { checkpoint: cp, missingOrder } = parse('id: cp-1\ntitle: A\napproved: "yes"\noptional: "off"\narchived: 1\norder: "2.5"\nrev: "4.9"');
+    expect([cp.approved, cp.optional, cp.archived, cp.order, cp.rev]).toEqual([true, false, true, 2.5, 4]);
+    expect(missingOrder).toBe(false);
+    expect(parse('id: cp-1\ntitle: A').missingOrder).toBe(true);
+  });
+
+  it('uses the file name for a missing title, and the description for a missing summary', () => {
+    const r = parseCheckpoint('---\nid: cp-1\ndescription: Short\nparent: "null"\n---\n', PROFILES.general, 'From file name');
+    expect(r.ok && r.value.checkpoint).toMatchObject({ title: 'From file name', summary: 'Short', parent: null });
+    expect(r.ok && r.warnings).toEqual(['Missing title; using the file name.']);
   });
 });
