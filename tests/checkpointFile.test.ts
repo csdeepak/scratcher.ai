@@ -113,3 +113,15 @@ describe('parseCheckpoint: understanding and access', () => {
     expect(parse('id: cp-1\ntitle: A\nagentAccess: sometimes').checkpoint.agentAccess).toBeNull();
   });
 });
+
+describe('parseCheckpoint: prerequisites and ids', () => {
+  it('reads prerequisites from a list or a comma list, without repeats or bad ids', () => {
+    expect(parse('id: cp-1\ntitle: A\nprerequisites: [cp-2, cp-2, "bad id", cp-3]').checkpoint.prerequisites).toEqual(['cp-2', 'cp-3']);
+    expect(parse('id: cp-1\ntitle: A\nrequires: "cp-2, cp-4"').checkpoint.prerequisites).toEqual(['cp-2', 'cp-4']);
+  });
+
+  it('refuses an invalid id but allows a missing one', () => {
+    expect(parseCheckpoint('---\nid: "../escape"\ntitle: A\n---\n', PROFILES.general).ok).toBe(false);
+    expect(parse('title: A').missingId).toBe(true);
+  });
+});
