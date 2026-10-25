@@ -101,3 +101,15 @@ describe('parseCheckpoint: loosely written values', () => {
     expect(r.ok && r.warnings).toEqual(['Missing title; using the file name.']);
   });
 });
+
+describe('parseCheckpoint: understanding and access', () => {
+  it('maps the ways people write understanding', () => {
+    const u = (v: string) => parse(`id: cp-1\ntitle: A\nunderstanding: ${v}`).checkpoint.understanding;
+    expect([u('Explain'), u('can apply'), u('not yet'), u('can-explain-and-apply'), u('maybe')]).toEqual(['can-explain', 'can-apply', 'not-yet', 'can-apply', null]);
+  });
+
+  it('keeps only known agent access values', () => {
+    expect(parse('id: cp-1\ntitle: A\nagentAccess: LOCKED').checkpoint.agentAccess).toBe('locked');
+    expect(parse('id: cp-1\ntitle: A\nagentAccess: sometimes').checkpoint.agentAccess).toBeNull();
+  });
+});
