@@ -136,3 +136,12 @@ describe('roadmap.md round trip', () => {
     expect(back.ok && back.value).toEqual(meta);
   });
 });
+
+describe('roadmap.md without an overview', () => {
+  it('ends after the header and reads back an empty overview', () => {
+    const text = serializeRoadmapFile(testMeta({ overview: '   ' }));
+    expect(text.endsWith('---\n')).toBe(true);
+    const back = parseRoadmapFile(text, 'x');
+    expect(back.ok && back.value.overview).toBe('');
+  });
+});
