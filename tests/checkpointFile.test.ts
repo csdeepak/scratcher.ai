@@ -1,8 +1,9 @@
 // Reading and writing checkpoint and roadmap files (src/shared/checkpointFile.ts).
 
 import { describe, expect, it } from 'vitest';
-import { coerceResources, escapeSectionText, parseCheckpoint, parseRoadmapFile, parseSections, splitFrontMatter } from '../src/shared/checkpointFile';
 import { PROFILES } from '../src/shared/profiles';
+import { coerceResources, escapeSectionText, parseCheckpoint, parseRoadmapFile, parseSections, serializeRoadmapFile, splitFrontMatter } from '../src/shared/checkpointFile';
+import { makeCheckpoint, testMeta } from './fixtures';
 
 describe('splitFrontMatter', () => {
   it('separates the YAML from the body', () => {
@@ -123,5 +124,15 @@ describe('parseCheckpoint: prerequisites and ids', () => {
   it('refuses an invalid id but allows a missing one', () => {
     expect(parseCheckpoint('---\nid: "../escape"\ntitle: A\n---\n', PROFILES.general).ok).toBe(false);
     expect(parse('title: A').missingId).toBe(true);
+  });
+});
+
+describe('roadmap.md round trip', () => {
+  it('writes and reads back the same roadmap', () => {
+    const meta = testMeta({ title: 'Machine learning: a plan', color: 'teal', overview: 'Goal: ship a model.\n\n- step one', extra: { owner: 'me' }, updated: '2026-02-01T00:00:00.000Z', rev: 7 });
+    const text = serializeRoadmapFile(meta);
+    expect(text.startsWith('---\nschema: waymark/1\n')).toBe(true);
+    const back = parseRoadmapFile(text, 'x');
+    expect(back.ok && back.value).toEqual(meta);
   });
 });
