@@ -1,7 +1,7 @@
 // Times in video links, the kinds of file a checkpoint can keep, and resource types (src/shared/media.ts).
 
 import { describe, expect, it } from 'vitest';
-import { MAX_ATTACHMENT_BYTES, MAX_MEDIA_BYTES, attachmentKind, extOf, formatTimestamp, isPlayable, maxBytesFor, parseTimestamp } from '../src/shared/media';
+import { MAX_ATTACHMENT_BYTES, MAX_MEDIA_BYTES, attachmentKind, extOf, formatTimestamp, guessResourceKind, isPlayable, maxBytesFor, parseTimestamp } from '../src/shared/media';
 
 describe('parseTimestamp', () => {
   it('reads seconds, clock times and h/m/s times', () => {
@@ -63,5 +63,24 @@ describe('attachment kinds', () => {
     expect(maxBytesFor('talk.webm')).toBe(MAX_MEDIA_BYTES);
     expect(maxBytesFor('scan.pdf')).toBe(MAX_ATTACHMENT_BYTES);
     expect(maxBytesFor('unknown.xyz')).toBe(MAX_ATTACHMENT_BYTES);
+  });
+});
+
+describe('guessResourceKind', () => {
+  it('knows common learning sites and file types', () => {
+    expect(guessResourceKind('https://www.coursera.org/learn/ml')).toBe('course');
+    expect(guessResourceKind('https://www.kaggle.com/learn/python')).toBe('course');
+    expect(guessResourceKind('https://docs.python.org/3/')).toBe('docs');
+    expect(guessResourceKind('https://pandas.pydata.org/docs/reference/')).toBe('docs');
+    expect(guessResourceKind('https://github.com/example/repo')).toBe('tool');
+    expect(guessResourceKind('https://arxiv.org/abs/1706.03762')).toBe('article');
+    expect(guessResourceKind('https://example.com/paper.PDF')).toBe('article');
+    expect(guessResourceKind('https://example.com/talk.mp4')).toBe('video');
+  });
+
+  it('gives up on plain pages and on text that is not a link', () => {
+    expect(guessResourceKind('https://kaggle.com/competitions/titanic')).toBeNull();
+    expect(guessResourceKind('https://example.com/about')).toBeNull();
+    expect(guessResourceKind('not a link')).toBeNull();
   });
 });
