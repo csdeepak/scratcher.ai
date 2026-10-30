@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { PROFILES } from '../src/shared/profiles';
-import { coerceResources, escapeSectionText, parseCheckpoint, parseRoadmapFile, parseSections, serializeRoadmapFile, splitFrontMatter } from '../src/shared/checkpointFile';
 import { makeCheckpoint, testMeta } from './fixtures';
+import { coerceResources, escapeSectionText, parseCheckpoint, parseRoadmapFile, parseSections, serializeCheckpoint, serializeRoadmapFile, splitFrontMatter } from '../src/shared/checkpointFile';
 
 describe('splitFrontMatter', () => {
   it('separates the YAML from the body', () => {
@@ -143,5 +143,19 @@ describe('roadmap.md without an overview', () => {
     expect(text.endsWith('---\n')).toBe(true);
     const back = parseRoadmapFile(text, 'x');
     expect(back.ok && back.value.overview).toBe('');
+  });
+});
+
+describe('serializeCheckpoint', () => {
+  it('writes only what a general roadmap uses, with every heading of its profile', () => {
+    const text = serializeCheckpoint(makeCheckpoint({ id: 'cp-1', understanding: null }), PROFILES.general);
+    expect(text).not.toContain('understanding');
+    expect(text).not.toContain('optional');
+    expect(text.split('\n').filter((l) => l.startsWith('# '))).toEqual(['# Content', '# My notes', '# Key takeaways', '# Open questions']);
+  });
+
+  it('keeps a section the profile does not show, so nothing is lost', () => {
+    const text = serializeCheckpoint(makeCheckpoint({ id: 'cp-1', understanding: null, sections: { evidence: 'Repo link' } }), PROFILES.general);
+    expect(text).toContain('# Evidence\n\nRepo link');
   });
 });
