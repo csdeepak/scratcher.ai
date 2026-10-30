@@ -93,3 +93,10 @@ describe('parseChangeset errors', () => {
     expect(err('text')).not.toBe('');
   });
 });
+
+describe('parseChangeset text fields', () => {
+  it('trims the title, summary and author', () => {
+    const r = parseChangeset({ title: '  Add maths ', summary: ' Two new checkpoints ', author: ' claude ', changes: [{ op: 'delete', id: 'cp-1' }] });
+    expect(r.ok && [r.value.title, r.value.summary, r.value.author]).toEqual(['Add maths', 'Two new checkpoints', 'claude']);
+  });
+});
