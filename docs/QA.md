@@ -15,7 +15,7 @@ npm run serve -- --port 4318 --workspace .waymark-test
 
 | Check | Command | What it covers |
 |---|---|---|
-| Unit and engine tests | `npm test` | File format, guard rules, history, attachments, workspace folders, file names in every script; field ownership, ids, the checkpoint tree, statuses, outline import and export helpers |
+| Unit and engine tests | `npm test` | File format, guard rules, history, attachments, workspace folders, file names in every script; field ownership, ids, the checkpoint tree, statuses, outline import and export helpers; file writes, change history, the review queue, roadmap.md and agent proposals |
 | Accessibility | `npm run qa:a11y` (test server running; known, reviewed exceptions are listed at the top of the script) | [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0) on 12 screens and dialogs, light and dark themes, phone width: WCAG 2.2 A/AA and best practices. Writes `qa-a11y-report.json`; fails on serious or critical problems |
 | Types | `npm run typecheck` | |
 | Desktop app | `WAYMARK_SMOKE_TEST=1 …` (see [PLATFORMS.md](PLATFORMS.md)) | The packed app starts, its welcome page loads, maths, PDF fonts, backups and the update check respond |
