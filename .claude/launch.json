@@ -4,14 +4,39 @@
     {
       "name": "waymark",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "serve"],
+      "runtimeArgs": [
+        "run",
+        "serve"
+      ],
       "port": 4317
     },
     {
       "name": "waymark-test",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "serve", "--", "--port", "4318", "--workspace", ".waymark-test"],
+      "runtimeArgs": [
+        "run",
+        "serve",
+        "--",
+        "--port",
+        "4318",
+        "--workspace",
+        ".waymark-test"
+      ],
       "port": 4318
+    },
+    {
+      "name": "waymark-video",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "serve",
+        "--",
+        "--port",
+        "4319",
+        "--workspace",
+        "brag-output/work/ws"
+      ],
+      "port": 4319
     }
   ]
 }
