@@ -10,3 +10,16 @@ release/
 .waymark-desktop-test/
 # Accessibility check output (npm run qa:a11y)
 qa-a11y-report.json
+
+# Tutorial video (brag-output): keep the scripts, not the renders
+brag-output/**/*.mp4
+brag-output/**/*.wav
+brag-output/**/*.mp3
+brag-output/voice-samples/
+brag-output/work/ws/
+brag-output/work/shots/*.png
+brag-output/work/stills/
+brag-output/work/sheet/
+brag-output/work/voice/*
+!brag-output/work/voice/durations.json
+brag-output/work/rects.js
