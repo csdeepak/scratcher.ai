@@ -53,3 +53,47 @@ if (!(rm.attachments?.[START] ?? []).length) {
   await api('POST', `/api/roadmaps/${mlId}/attachments?cp=${START}&name=${encodeURIComponent('Lecture 1 - your first model.pdf')}`, pdf(['Lecture 1: Your first model', 'Features, labels and a train/test split', 'Fit on the training data', 'Measure on data the model never saw']), 'application/pdf');
 }
 
+// 3. Notes a student would have written, with maths and a lecture link.
+const notes = [
+  'The whole workflow: **get data → split → train → evaluate**.',
+  '',
+  'Accuracy is measured on the test set, rows the model never saw while training:',
+  '',
+  '$$\\text{accuracy} = \\frac{\\text{correct predictions}}{\\text{all predictions}}$$',
+  '',
+  'https://youtu.be/aircAruvnKk?t=120',
+].join('\n');
+await api('POST', `/api/roadmaps/${mlId}/ops`, { ops: [{ op: 'update', id: START, set: { sections: { notes, known: 'Python basics: lists, loops, functions.' } } }] });
+
+// 4. Some progress: only the human sets it.
+const full = await api('GET', `/api/roadmaps/${mlId}`);
+const byTitle = (t) => Object.values(full.checkpoints).find((c) => c.title.startsWith(t)).id;
+await api('POST', `/api/roadmaps/${mlId}/ops`, {
+  ops: [
+    { op: 'update', id: byTitle('NumPy'), set: { status: 'complete', understanding: 'can-explain' } },
+    { op: 'update', id: byTitle('pandas'), set: { status: 'complete', understanding: 'can-apply' } },
+    { op: 'update', id: byTitle('Plotting'), set: { status: 'learning' } },
+    { op: 'update', id: byTitle('Linear algebra'), set: { status: 'practising' } },
+  ],
+});
+
+// 5. A second roadmap, for "make your own".
+let ds = state.roadmaps.find((r) => r.title === 'Data Structures');
+if (!ds) {
+  const made = await api('POST', '/api/roadmaps', { title: 'Data Structures', profile: 'learning', color: 'teal', description: 'Semester 3: from arrays to graphs.' });
+  await api('POST', `/api/roadmaps/${made.meta.id}/ops`, {
+    ops: [
+      { op: 'add', id: 'cp-dsarray1', title: 'Arrays', summary: 'Contiguous memory and indexing.' },
+      { op: 'add', id: 'cp-dslinked', title: 'Linked lists', summary: 'Nodes that point to the next one.' },
+      { op: 'add', id: 'cp-dsstack1', title: 'Stacks and queues', summary: 'LIFO and FIFO.' },
+      { op: 'add', id: 'cp-dstrees1', title: 'Trees', summary: 'Hierarchies and binary search trees.' },
+    ],
+  });
+  ds = made.meta;
+}
+console.log(JSON.stringify({ mlId, dsId: ds.id }));
+
+// 6. A clean start for the "AI writes" moment: nothing waiting in Review.
+const review = await api('GET', '/api/review');
+for (const it of review.items) await api('POST', `/api/review/${it.id}`, { action: 'keep' });
+console.log('review cleared:', review.items.length);
