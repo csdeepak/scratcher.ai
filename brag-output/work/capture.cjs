@@ -1,0 +1,135 @@
+// Captures the real app (and the release page) for the tutorial video: one PNG per shot at
+// 1920×1080, plus the on-screen rectangles of the things the video's cursor points at.
+//   npx electron brag-output/work/capture.cjs
+const { app, BrowserWindow } = require('electron');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const OUT = path.resolve('brag-output/work/shots');
+const BASE = 'http://localhost:4319';
+const ML = 'rm-ifly54qh';
+const DS = 'rm-9btts8o8';
+const START = 'cp-sq4amf82';
+const WS = path.resolve('brag-output/work/ws');
+const DEMO_PATH = 'C:\\Users\\you\\Documents\\Waymark';
+app.setPath('userData', path.join(os.tmpdir(), 'waymark-video-capture'));
+
+const HELPERS = `window.v = {
+  wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+  async until(fn, ms = 8000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (fn()) return true; } catch {} await v.wait(100); } throw new Error('Timed out: ' + fn); },
+  byText(text, sel = 'button, [role=menuitem], [role=option], [role=radio], a, label') { return [...document.querySelectorAll(sel)].find((b) => (b.innerText || b.getAttribute('aria-label') || '').trim().startsWith(text)); },
+  click(text) { const b = v.byText(text); if (!b) throw new Error('No button: ' + text); b.click(); },
+  press(el) { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'mouse' })); },
+  setInput(el, value) { Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value').set.call(el, value); el.dispatchEvent(new Event('input', { bubbles: true })); },
+  mask(from, to) {
+    const forms = [from, from.replace(/\\\\/g, '/')];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode()); ) for (const f of forms) if (n.nodeValue.includes(f)) n.nodeValue = n.nodeValue.split(f).join(to);
+    for (const i of document.querySelectorAll('input, textarea')) for (const f of forms) if (i.value.includes(f)) i.value = i.value.split(f).join(to);
+  },
+  rect(el) { if (!el) return null; const r = el.getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; },
+};`;
+
+// Each shot: where to go, what to do, and which rectangles to remember.
+const SHOTS = [
+  {
+    name: 'release',
+    url: 'https://github.com/csdeepak/scratcher.ai/releases/tag/v0.1.3',
+    plain: true,
+    steps: [
+      `await v.until(() => document.querySelector('a[href$="Waymark-Setup-0.1.3.exe"]'), 20000)`,
+      `const a = document.querySelector('a[href$="Waymark-Setup-0.1.3.exe"]'); window.scrollTo(0, window.scrollY + a.getBoundingClientRect().top - 620); await v.wait(800)`,
+    ],
+    targets: {
+      exe: `document.querySelector('a[href$="Waymark-Setup-0.1.3.exe"]')`,
+      dmg: `document.querySelector('a[href$="mac-arm64.dmg"]')`,
+      appimage: `document.querySelector('a[href$=".AppImage"]')`,
+    },
+  },
+  {
+    name: 'welcome',
+    url: `${BASE}/welcome.html`,
+    desktop: true,
+    steps: [`await v.until(() => document.querySelector('#wm-folder')?.value)`, `await v.wait(900)`],
+    targets: { field: `document.querySelector('#wm-folder')`, browse: `v.byText('Browse')`, status: `document.querySelector('[role=status]')`, cont: `v.byText('Continue')` },
+  },
+  {
+    name: 'connect',
+    url: `${BASE}/?welcome=connect`,
+    desktop: true,
+    steps: [`await v.until(() => document.querySelector('[role=dialog] h2'))`, `await v.wait(800)`],
+    targets: {
+      path: `v.byText('Copy path')`,
+      claude: `[...document.querySelectorAll('[role=dialog] section')][0]`,
+      chatgpt: `[...document.querySelectorAll('[role=dialog] section')][1]`,
+      start: `v.byText('Start using Waymark')`,
+    },
+  },
+  {
+    name: 'connect-prompt',
+    url: `${BASE}/?welcome=connect`,
+    desktop: true,
+    steps: [`await v.until(() => document.querySelector('[role=dialog] h2'))`, `const s = document.querySelector('[role=dialog] .wm-scroll'); s.scrollTop = s.scrollHeight; await v.wait(600)`],
+    targets: { copy: `v.byText('Copy prompt')`, prompt: `document.querySelector('[role=dialog] pre')`, start: `v.byText('Start using Waymark')` },
+  },
+];
+
+const BEFORE = {};
+
+async function run() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7).split(',');
+  const meta = fs.existsSync(path.join(OUT, 'shots.json')) ? JSON.parse(fs.readFileSync(path.join(OUT, 'shots.json'), 'utf8')) : {};
+  for (const s of SHOTS) {
+    if (only && !only.includes(s.name)) continue;
+    if (s.before) await BEFORE[s.before]();
+    const win = new BrowserWindow({
+      show: false,
+      width: 3840,
+      height: 2160,
+      useContentSize: true,
+      enableLargerThanScreen: true,
+      webPreferences: { offscreen: true, zoomFactor: 2, contextIsolation: true, sandbox: !s.desktop, preload: s.desktop ? path.join(__dirname, 'fake-desktop.cjs') : undefined },
+    });
+    win.webContents.setFrameRate(30);
+    win.setContentSize(3840, 2160);
+    try {
+      if (!s.plain) {
+        await win.loadURL(`${BASE}/`);
+        await win.webContents.executeJavaScript(`localStorage.setItem('waymark.theme', 'light'); localStorage.removeItem('waymark.detailsWidth'); 0`);
+      }
+      await win.loadURL(s.url);
+      await win.webContents.executeJavaScript(`${HELPERS}; 0`);
+      for (const step of s.steps) {
+        if (typeof step === 'string') await win.webContents.executeJavaScript(`(async () => { ${step}; })()`);
+        else if (step.insertText) await win.webContents.insertText(step.insertText);
+        else if (step.key) {
+          for (const type of ['keyDown', 'char', 'keyUp']) win.webContents.sendInputEvent({ type, keyCode: step.key });
+          await new Promise((r) => setTimeout(r, 300));
+        }
+      }
+      await win.webContents.executeJavaScript(`v.mask(${JSON.stringify(WS)}, ${JSON.stringify(DEMO_PATH)}); 0`);
+      await new Promise((r) => setTimeout(r, 400));
+      const rects = await win.webContents.executeJavaScript(`({ ${Object.entries(s.targets).map(([k, js]) => `${JSON.stringify(k)}: (() => { try { return v.rect(${js}); } catch { return null; } })()`).join(', ')} })`);
+      const img = await win.webContents.capturePage();
+      fs.writeFileSync(path.join(OUT, `${s.name}.png`), img.toPNG());
+      meta[s.name] = { size: img.getSize(), rects };
+      console.log(`${s.name.padEnd(16)} ${JSON.stringify(img.getSize())} ${Object.entries(rects).map(([k, r]) => `${k}:${r ? 'ok' : 'MISSING'}`).join(' ')}`);
+    } catch (e) {
+      console.log(`${s.name.padEnd(16)} ERROR ${String(e.message || e).slice(0, 200)}`);
+    } finally {
+      win.destroy();
+    }
+  }
+  fs.writeFileSync(path.join(OUT, 'shots.json'), JSON.stringify(meta, null, 2));
+}
+
+app.whenReady().then(async () => {
+  try {
+    await run();
+  } catch (e) {
+    console.error(e);
+  }
+  app.exit(0);
+});
