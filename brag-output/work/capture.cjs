@@ -73,6 +73,42 @@ const SHOTS = [
     steps: [`await v.until(() => document.querySelector('[role=dialog] h2'))`, `const s = document.querySelector('[role=dialog] .wm-scroll'); s.scrollTop = s.scrollHeight; await v.wait(600)`],
     targets: { copy: `v.byText('Copy prompt')`, prompt: `document.querySelector('[role=dialog] pre')`, start: `v.byText('Start using Waymark')` },
   },
+  {
+    name: 'home',
+    url: `${BASE}/`,
+    steps: [`await v.until(() => document.body.innerText.includes('Machine learning'))`, `await v.wait(700)`],
+    targets: { newBtn: `[...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === 'New roadmap')`, ml: `v.byText('Learning', 'main button')` },
+  },
+  {
+    name: 'new-roadmap',
+    url: `${BASE}/`,
+    steps: [
+      `await v.until(() => document.body.innerText.includes('Machine learning'))`,
+      `[...document.querySelectorAll('main button')].find((b) => b.innerText.trim() === 'New roadmap').click(); await v.until(() => document.querySelector('[role=dialog] input'))`,
+      `v.setInput(document.querySelector('[role=dialog] input'), 'Operating Systems'); await v.wait(200)`,
+      `const d = [...document.querySelectorAll('[role=dialog] input')][1]; v.setInput(d, 'Semester 4: processes, memory and file systems'); await v.wait(500)`,
+    ],
+    targets: { title: `document.querySelector('[role=dialog] input')`, learning: `v.byText('Learning', '[role=dialog] button')`, create: `v.byText('Create roadmap')` },
+  },
+  {
+    name: 'ds-map',
+    url: `${BASE}/#/r/${DS}/cp-dslinked`,
+    steps: [`await v.until(() => document.querySelectorAll('.react-flow__node').length >= 4)`, `await v.wait(1200)`],
+    targets: { node: `document.querySelector('.react-flow__node[data-id="cp-dslinked"]')`, sub: `v.byText('Sub-checkpoint')` },
+  },
+  {
+    name: 'ds-rename',
+    url: `${BASE}/#/r/${DS}/cp-dslinked`,
+    steps: [
+      `await v.until(() => document.querySelectorAll('.react-flow__node').length >= 4)`,
+      `await v.wait(800); document.querySelector('.react-flow__node[data-id="cp-dslinked"]').focus(); await v.wait(200)`,
+      { key: 'a' },
+      `await v.until(() => document.querySelector('.react-flow__node textarea, .react-flow__node input')); await v.wait(400)`,
+      { insertText: 'Singly linked lists' },
+      `await v.wait(600)`,
+    ],
+    targets: { input: `document.querySelector('.react-flow__node textarea, .react-flow__node input')`, parent: `document.querySelector('.react-flow__node[data-id="cp-dslinked"]')` },
+  },
 ];
 
 const BEFORE = {};
