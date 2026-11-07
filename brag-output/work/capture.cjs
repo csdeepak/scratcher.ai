@@ -109,6 +109,53 @@ const SHOTS = [
     ],
     targets: { input: `document.querySelector('.react-flow__node textarea, .react-flow__node input')`, parent: `document.querySelector('.react-flow__node[data-id="cp-dslinked"]')` },
   },
+  {
+    name: 'ml-map',
+    url: `${BASE}/#/r/${ML}`,
+    steps: [`await v.until(() => document.querySelectorAll('.react-flow__node').length > 5)`, `await v.wait(1500)`],
+    targets: { start: `document.querySelector('.react-flow__node[data-id="${START}"]')`, outline: `document.querySelector('[role=tree]')` },
+  },
+  {
+    name: 'page',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    steps: [`await v.until(() => document.body.innerText.includes('Start here'))`, `await v.wait(1500)`],
+    targets: {
+      title: `document.querySelector('aside textarea')`,
+      status: `v.byText('Not started', 'aside button') || v.byText('Complete', 'aside button')`,
+      sections: `[...document.querySelectorAll('aside section')].find((s) => s.querySelector('h3')?.textContent.trim() === 'Objectives')`,
+    },
+  },
+  {
+    name: 'notes',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    steps: [
+      `await v.until(() => document.body.innerText.includes('Start here'))`,
+      `await v.wait(1000); const s = [...document.querySelectorAll('aside section')].find((x) => x.querySelector('h3')?.textContent.trim() === 'My notes'); s.scrollIntoView({ block: 'start' }); document.querySelector('aside .wm-scroll, aside [class*=overflow]')?.scrollBy?.(0, -70); await v.wait(800)`,
+    ],
+    targets: {
+      play: `document.querySelector('.wm-media button[aria-label^="Play"]')`,
+      maths: `document.querySelector('aside .katex-display')`,
+      notes: `[...document.querySelectorAll('aside section')].find((x) => x.querySelector('h3')?.textContent.trim() === 'My notes')`,
+    },
+  },
+  {
+    name: 'attachments',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    steps: [
+      `await v.until(() => document.body.innerText.includes('Start here'))`,
+      `await v.wait(1000); document.querySelector('section[aria-label=Attachments]').scrollIntoView({ block: 'center' }); await v.wait(800)`,
+    ],
+    targets: { pdf: `document.querySelector('section[aria-label=Attachments] li')`, add: `v.byText('Add', 'section[aria-label=Attachments] button')`, resources: `document.querySelector('section[aria-label=Resources]')` },
+  },
+  {
+    name: 'editor',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    steps: [
+      `await v.until(() => document.body.innerText.includes('Start here'))`,
+      `await v.wait(800); const s = [...document.querySelectorAll('aside section')].find((x) => x.querySelector('h3')?.textContent.trim() === 'My notes'); s.scrollIntoView({ block: 'start' }); await v.wait(300); s.querySelector('p').click(); await v.until(() => document.querySelector('.ProseMirror')); await v.wait(1200)`,
+    ],
+    targets: { bar: `document.querySelector('.milkdown-top-bar')`, editor: `document.querySelector('.milkdown')`, insert: `document.querySelector('[data-wm-item="insert"]')` },
+  },
 ];
 
 const BEFORE = {};
