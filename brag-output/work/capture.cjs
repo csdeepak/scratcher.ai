@@ -156,9 +156,74 @@ const SHOTS = [
     ],
     targets: { bar: `document.querySelector('.milkdown-top-bar')`, editor: `document.querySelector('.milkdown')`, insert: `document.querySelector('[data-wm-item="insert"]')` },
   },
+  {
+    name: 'agent',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    steps: [
+      `await v.until(() => document.body.innerText.includes('Start here'))`,
+      `await v.wait(800); v.press(document.querySelector('[aria-label=Menu]')); await v.until(() => v.byText('Work with an agent')); v.click('Work with an agent'); await v.until(() => document.querySelector('[role=dialog] [role=radio]'))`,
+      `v.byText('Start a session', '[role=dialog] [role=radio]').click(); await v.wait(700)`,
+    ],
+    targets: {
+      menu: `document.querySelector('[aria-label=Menu]')`,
+      pickers: `document.querySelector('[role=dialog] button[aria-haspopup=listbox]')?.parentElement?.parentElement`,
+      start: `v.byText('Start a session', '[role=dialog] [role=radio]')`,
+      copy: `v.byText('Copy prompt')`,
+      prompt: `document.querySelector('[role=dialog] pre')`,
+    },
+  },
+  {
+    name: 'agent-wrapup',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    steps: [
+      `await v.until(() => document.body.innerText.includes('Start here'))`,
+      `await v.wait(800); v.press(document.querySelector('[aria-label=Menu]')); await v.until(() => v.byText('Work with an agent')); v.click('Work with an agent'); await v.until(() => document.querySelector('[role=dialog] [role=radio]'))`,
+      `v.byText('Wrap up', '[role=dialog] [role=radio]').click(); await v.wait(700)`,
+    ],
+    targets: { wrap: `v.byText('Wrap up', '[role=dialog] [role=radio]')`, copy: `v.byText('Copy prompt')`, prompt: `document.querySelector('[role=dialog] pre')` },
+  },
+  // The AI writes its session note straight into the file, as an agent would.
+  {
+    name: 'ai-note',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    before: 'agentWrites',
+    steps: [
+      `await v.until(() => document.body.innerText.includes('Session 2026-11-27'), 15000)`,
+      `await v.wait(800); const h = [...document.querySelectorAll('aside h3')].find((x) => x.textContent.includes('Session 2026')); (h ?? document.body).scrollIntoView({ block: 'center' }); await v.wait(800)`,
+    ],
+    targets: {
+      note: `[...document.querySelectorAll('aside h3')].find((x) => x.textContent.includes('Session 2026'))?.parentElement`,
+      review: `document.querySelector('header button[aria-label^="Review"]')`,
+    },
+  },
+  {
+    name: 'review',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    steps: [
+      `await v.until(() => document.querySelector('header button[aria-label^="Review,"]'), 15000)`,
+      `document.querySelector('header button[aria-label^="Review"]').click(); await v.until(() => v.byText('Keep') || v.byText('Revert')); await v.wait(900)`,
+    ],
+    targets: { keep: `v.byText('Keep')`, revert: `v.byText('Revert')`, drawer: `[...document.querySelectorAll('[role=dialog]')].pop()` },
+  },
 ];
 
-const BEFORE = {};
+const BEFORE = {
+  async agentWrites() {
+    const file = path.join(WS, 'roadmaps', 'ml', 'checkpoints', 'i-wnat-to-start-ml-right-now.md');
+    const text = fs.readFileSync(file, 'utf8');
+    if (text.includes('Session 2026-11-27')) return;
+    const note = [
+      '',
+      '### Session 2026-11-27: training my first model',
+      '- Split the data 80/20 with `train_test_split`, then trained a `RandomForestClassifier`.',
+      '- Test accuracy was about 0.95, on rows the model never saw.',
+      '- Next time: compare it with `LogisticRegression`.',
+      '',
+    ].join('\n');
+    const i = text.indexOf('\n# Key takeaways');
+    fs.writeFileSync(file, text.slice(0, i) + '\n' + note + text.slice(i));
+  },
+};
 
 async function run() {
   fs.mkdirSync(OUT, { recursive: true });
