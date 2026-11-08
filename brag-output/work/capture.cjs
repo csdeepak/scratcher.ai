@@ -205,6 +205,42 @@ const SHOTS = [
     ],
     targets: { keep: `v.byText('Keep')`, revert: `v.byText('Revert')`, drawer: `[...document.querySelectorAll('[role=dialog]')].pop()` },
   },
+  {
+    name: 'progress',
+    url: `${BASE}/#/r/${ML}/cp-uqscg5yk`,
+    steps: [`await v.until(() => document.querySelectorAll('.react-flow__node').length > 5)`, `await v.wait(1500)`],
+    targets: {
+      node: `document.querySelector('.react-flow__node[data-id="cp-uqscg5yk"]')`,
+      progress: `[...document.querySelectorAll('aside section')].find((s) => s.innerText.includes('Sub-checkpoints') || s.innerText.includes('sub-checkpoint'))`,
+    },
+  },
+  {
+    name: 'status-menu',
+    url: `${BASE}/#/r/${ML}/${START}`,
+    steps: [
+      `await v.until(() => document.body.innerText.includes('Start here'))`,
+      `await v.wait(900); const b = v.byText('Not started', 'aside button'); v.press(b); b.click(); await v.until(() => document.querySelector('[role=menu], [role=listbox], [data-radix-popper-content-wrapper]')); await v.wait(600)`,
+    ],
+    targets: { menu: `document.querySelector('[data-radix-popper-content-wrapper]')`, chip: `v.byText('Not started', 'aside button')` },
+  },
+  {
+    name: 'export',
+    url: `${BASE}/#/r/${ML}`,
+    steps: [
+      `await v.until(() => document.querySelectorAll('.react-flow__node').length > 5)`,
+      `await v.wait(800); v.press(document.querySelector('[aria-label=Menu]')); await v.until(() => v.byText('Export')); v.click('Export'); await v.until(() => document.querySelector('[role=dialog]')); await v.wait(900)`,
+    ],
+    targets: { dialog: `document.querySelector('[role=dialog]')`, pdf: `v.byText('PDF', '[role=dialog] button, [role=dialog] label, [role=dialog] [role=radio]')` },
+  },
+  {
+    name: 'feedback',
+    url: `${BASE}/#/r/${ML}`,
+    steps: [
+      `await v.until(() => document.querySelectorAll('.react-flow__node').length > 5)`,
+      `await v.wait(900); v.press(document.querySelector('[aria-label=Menu]')); await v.until(() => v.byText('Send feedback')); await v.wait(500)`,
+    ],
+    targets: { feedback: `v.byText('Send feedback')`, menu: `document.querySelector('[role=menu]')` },
+  },
 ];
 
 const BEFORE = {
