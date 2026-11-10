@@ -121,5 +121,176 @@
 
 <script src="timeline.js"></script>
 <script src="rects.js"></script>
+<script>
+const T = window.TIMELINE;
+const W = 1600, H = 900;
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const smooth = (a, b, t) => clamp((t - a) / (b - a), 0, 1);
+
+const rectsFor = (shot) => window.RECTS[shot]?.rects ?? {};
+
+for (const s of T.SCENES) if (s.shot && !['smartscreen', 'installer'].includes(s.shot) && !document.querySelector(`img[data-shot="${s.shot}"]`)) {
+  const img = document.createElement('img');
+  img.className = 'shot';
+  img.dataset.shot = s.shot;
+  img.src = `shots/${s.shot}.png`;
+  $('cam').appendChild(img);
+}
+for (const c of T.CHAPTERS) $('progress').appendChild(Object.assign(document.createElement('i'), { innerHTML: '<span></span>' }));
+
+function resolveView(spec, shot) {
+  if (spec === 'full') return { x: 0, y: 0, w: 1920, h: 1080 };
+  if (typeof spec[0] === 'number') return { x: spec[0], y: spec[1], w: spec[2], h: spec[3] };
+  const r = rectsFor(shot)[spec[0]];
+  const w = spec[1] ?? 1200, h = (w * 9) / 16, ay = spec[2] ?? 0.5;
+  if (!r) return { x: 0, y: 0, w: 1920, h: 1080 };
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  return { x: clamp(cx - w / 2, 0, 1920 - w), y: clamp(cy - h * ay, 0, 1080 - h), w, h };
+}
+function viewAt(scene, t) {
+  const ks = scene.views.map(([k, spec]) => [k, resolveView(spec, scene.shot)]);
+  if (t <= ks[0][0]) return ks[0][1];
+  for (let i = 1; i < ks.length; i++) {
+    if (t < ks[i][0]) {
+      const p = ease(smooth(ks[i - 1][0], ks[i][0], t)), a = ks[i - 1][1], b = ks[i][1];
+      return { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p, w: a.w + (b.w - a.w) * p, h: a.h + (b.h - a.h) * p };
+    }
+  }
+  return ks[ks.length - 1][1];
+}
+const toWin = (v, p) => ({ x: (p.x - v.x) * (W / v.w), y: (p.y - v.y) * (W / v.w) });
+function pointOf(scene, target) {
+  if (Array.isArray(target)) return { x: target[0], y: target[1] };
+  const r = rectsFor(scene.shot)[target];
+  return r ? { x: r.x + r.w / 2, y: r.y + r.h / 2 } : { x: 960, y: 540 };
+}
+function cursorAt(scene, t) {
+  const m = scene.cursor;
+  if (!m) return null;
+  const pts = m.map(([k, tg]) => [k, pointOf(scene, tg)]);
+  if (t < pts[0][0] - 0.35) return null;
+  if (t <= pts[0][0]) return { ...pts[0][1], a: smooth(pts[0][0] - 0.35, pts[0][0], t) };
+  for (let i = 1; i < pts.length; i++) {
+    const [t1, p1] = pts[i], [t0, p0] = pts[i - 1];
+    const start = Math.max(t0, t1 - 1.1);
+    if (t < t1) {
+      const q = ease(smooth(start, t1, t));
+      const bend = Math.sin(q * Math.PI) * 60;
+      return { x: p0.x + (p1.x - p0.x) * q, y: p0.y + (p1.y - p0.y) * q - bend * 0.5, a: 1 };
+    }
+  }
+  return { ...pts[pts.length - 1][1], a: 1 };
+}
+
+function caption(text) {
+  return text.replace(/</g, '&lt;').replace(/(\$[^$]+\$|github\.com\/[\w./-]+|Waymark-Setup \.exe|\.dmg|\.AppImage)/g, '<code>$1</code>');
+}
+
+function staged(card, t0, t) {
+  for (const el of card.querySelectorAll('.stage-in')) {
+    const at = t0 + Number(el.dataset.in);
+    const p = ease(smooth(at, at + 0.5, t));
+    el.style.opacity = String(p);
+    el.style.transform = `translateY(${(1 - p) * 26}px)`;
+  }
+}
+
+window.render = function (t) {
+  const scene = T.SCENES.find((s) => t >= s.from && t < s.to) ?? T.SCENES[T.SCENES.length - 1];
+  // Cards
+  for (const id of ['card-title', 'card-end']) $(id).style.display = 'none';
+  if (scene.card) {
+    const card = $(scene.card === 'title' ? 'card-title' : 'card-end');
+    card.style.display = 'flex';
+    staged(card, scene.from, t);
+    card.style.opacity = scene.card === 'title' ? String(1 - smooth(scene.to - 0.35, scene.to, t)) : String(smooth(scene.from, scene.from + 0.4, t));
+  }
+  // The screen in the window
+  for (const img of document.querySelectorAll('img.shot')) img.style.display = img.dataset.shot === scene.shot ? 'block' : 'none';
+  for (const m of document.querySelectorAll('.mock')) m.style.display = m.id === `mock-${scene.shot}` ? 'block' : 'none';
+  if (scene.shot) {
+    const v = viewAt(scene, t);
+    const s = W / v.w;
+    $('cam').style.transform = `translate(${-v.x * s}px, ${-v.y * s}px) scale(${s})`;
+    // Dip between screens: the old one fades out, then the new one fades in.
+    const prev = T.SCENES[T.SCENES.indexOf(scene) - 1], next = T.SCENES[T.SCENES.indexOf(scene) + 1];
+    const fin = prev && prev.shot !== scene.shot ? smooth(scene.from, scene.from + 0.28, t) : 1;
+    const fout = next && next.shot !== scene.shot ? 1 - smooth(scene.to - 0.22, scene.to, t) : 1;
+    $('cam').style.opacity = String(Math.min(fin, fout));
+    // Highlight
+    const g = $('glow');
+    if (scene.glow) {
+      const [name, a, b] = scene.glow;
+      const r = rectsFor(scene.shot)[name];
+      if (r) {
+        const p0 = toWin(v, { x: r.x - 8, y: r.y - 8 }), p1 = toWin(v, { x: r.x + r.w + 8, y: r.y + r.h + 8 });
+        Object.assign(g.style, { left: `${p0.x}px`, top: `${p0.y}px`, width: `${p1.x - p0.x}px`, height: `${p1.y - p0.y}px` });
+        const pulse = 0.75 + 0.25 * Math.sin((t - a) * 5);
+        g.style.opacity = String(smooth(a, a + 0.3, t) * (1 - smooth(b - 0.3, b, t)) * pulse);
+      } else g.style.opacity = '0';
+    } else g.style.opacity = '0';
+    // Cursor and clicks
+    const c = cursorAt(scene, t), cur = $('cursor'), rip = $('ripple');
+    rip.style.opacity = '0';
+    if (c) {
+      const p = toWin(v, c);
+      const click = (scene.clicks ?? []).find((k) => t >= k - 0.12 && t < k + 0.55);
+      const press = click !== undefined && t < click + 0.12 ? 0.82 : 1;
+      cur.style.opacity = String(c.a * Math.min(fin, fout));
+      cur.style.transform = `translate(${p.x - 6}px, ${p.y - 4}px) scale(${press})`;
+      if (click !== undefined && t >= click) {
+        const q = smooth(click, click + 0.5, t);
+        rip.style.left = `${p.x}px`;
+        rip.style.top = `${p.y}px`;
+        rip.style.opacity = String((1 - q) * 0.9);
+        rip.style.transform = `scale(${0.3 + q * 1.1})`;
+      }
+    } else cur.style.opacity = '0';
+  }
+  // Caption bar and chapter
+  const ch = [...T.CHAPTERS].reverse().find((c) => t >= c.at);
+  const inApp = !!scene.shot;
+  $('win').style.opacity = inApp ? '1' : '0';
+  $('bar').style.opacity = inApp ? '1' : '0';
+  if (ch) {
+    $('chip-n').textContent = ch.n;
+    $('chip-t').textContent = ch.title;
+  }
+  $('chip').style.visibility = ch && t < 120.6 ? 'visible' : 'hidden';
+  if (scene.caption) {
+    const chStart = T.CHAPTERS.find((c) => c.at === scene.from);
+    const appear = scene.from + (chStart ? 1.25 : 0.3);
+    const capEl = $('caption');
+    const html = caption(scene.caption);
+    if (capEl.dataset.src !== html) { capEl.innerHTML = html; capEl.dataset.src = html; }
+    const p = ease(smooth(appear, appear + 0.35, t));
+    const out = 1 - smooth(scene.to - 0.18, scene.to, t);
+    capEl.style.opacity = String(Math.min(p, out));
+    capEl.style.transform = `translateY(${(1 - p) * 14}px)`;
+  } else $('caption').style.opacity = '0';
+  // Chapter progress
+  [...$('progress').children].forEach((el, i) => {
+    const a = T.CHAPTERS[i].at, b = T.CHAPTERS[i + 1]?.at ?? 120.6;
+    el.firstChild.style.width = `${Math.round(smooth(a, b, t) * 100)}%`;
+  });
+  $('progress').style.opacity = inApp ? '1' : '0';
+  // Chapter card at the start of each chapter
+  const cc = T.CHAPTERS.find((c) => t >= c.at && t < c.at + 1.3);
+  const chap = $('chapter');
+  if (cc) {
+    chap.style.display = 'flex';
+    $('ch-n').textContent = cc.n;
+    $('ch-t').textContent = cc.title;
+    const a = smooth(cc.at, cc.at + 0.2, t) * (1 - smooth(cc.at + 1.0, cc.at + 1.3, t));
+    chap.style.opacity = String(a);
+    chap.firstElementChild.style.transform = `scale(${0.92 + 0.08 * ease(smooth(cc.at, cc.at + 0.35, t))})`;
+  } else chap.style.display = 'none';
+};
+
+window.ready = Promise.all([document.fonts.ready, ...[...document.images].map((i) => (i.complete ? i.decode().catch(() => {}) : new Promise((r) => (i.onload = i.onerror = r))))]).then(() => true);
+render(0);
+</script>
 </body>
 </html>
