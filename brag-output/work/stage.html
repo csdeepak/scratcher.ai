@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Waymark tutorial stage</title>
+<style>
+  @font-face { font-family: Plex; font-weight: 400; src: url('../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-400-normal.woff2'); }
+  @font-face { font-family: Plex; font-weight: 500; src: url('../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2'); }
+  @font-face { font-family: Plex; font-weight: 600; src: url('../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff2'); }
+  @font-face { font-family: Plex; font-weight: 700; src: url('../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2'); }
+  @font-face { font-family: PlexMono; font-weight: 400; src: url('../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2'); }
+  @font-face { font-family: PlexMono; font-weight: 500; src: url('../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2'); }
+  :root { --paper: #fbfaf6; --grid: rgba(28,25,23,0.045); --ink: #1f2937; --fg: #1c1917; --muted: #57534e; --accent: #2563eb; --yellow: #fde68a; --cream: #fef9e7; --green: #16a34a; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); font-family: Plex, sans-serif; color: var(--fg); }
+  #bg { position: absolute; inset: 0; background-color: var(--paper); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 32px 32px; }
+  #win { position: absolute; left: 160px; top: 34px; width: 1600px; height: 900px; border-radius: 16px; overflow: hidden; border: 2px solid var(--ink); box-shadow: 0 24px 60px rgba(31,41,55,0.18), 0 4px 0 var(--ink); background: #fff; }
+  #cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; will-change: transform; }
+  #cam img.shot { position: absolute; inset: 0; width: 1920px; height: 1080px; display: none; }
+  .mock { position: absolute; inset: 0; display: none; }
+  #overlay { position: absolute; inset: 0; pointer-events: none; }
+  #glow { position: absolute; border: 4px solid var(--accent); border-radius: 12px; box-shadow: 0 0 0 6px rgba(37,99,235,0.18); opacity: 0; }
+  #ripple { position: absolute; width: 80px; height: 80px; margin: -40px 0 0 -40px; border-radius: 50%; border: 4px solid var(--accent); opacity: 0; }
+  #cursor { position: absolute; width: 40px; height: 40px; opacity: 0; transform-origin: 6px 4px; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.25)); }
+  #bar { position: absolute; left: 160px; right: 160px; top: 954px; height: 100px; display: flex; align-items: center; gap: 26px; }
+  #chip { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; border-radius: 999px; background: var(--yellow); border: 2px solid var(--ink); font-weight: 600; font-size: 22px; }
+  #chip b { display: inline-flex; width: 38px; height: 38px; border-radius: 50%; background: var(--accent); color: #fff; align-items: center; justify-content: center; font-size: 20px; }
+  #caption { font-size: 30px; line-height: 1.32; font-weight: 500; color: var(--fg); }
+  #caption code { font-family: PlexMono; font-size: 26px; background: #f1eee6; padding: 1px 8px; border-radius: 6px; }
+  #progress { position: absolute; left: 160px; right: 160px; top: 1062px; height: 6px; display: flex; gap: 8px; }
+  #progress i { flex: 1; border-radius: 3px; background: #e6e1d6; overflow: hidden; }
+  #progress i span { display: block; height: 100%; width: 0; background: var(--accent); }
+  .card { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; background: var(--paper); background-image: inherit; }
+  #chapter { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(251,250,246,0.94); }
+  #chapter .inner { display: flex; align-items: center; gap: 34px; padding: 30px 56px 30px 34px; border-radius: 28px; background: var(--yellow); border: 3px solid var(--ink); box-shadow: 0 6px 0 var(--ink); }
+  #chapter .num { width: 104px; height: 104px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 60px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  #chapter .t { font-size: 72px; font-weight: 700; letter-spacing: -0.02em; }
+  .logo { width: 120px; height: 120px; }
+  .big { font-size: 104px; font-weight: 700; letter-spacing: -0.03em; }
+  .tag { font-size: 44px; font-weight: 500; color: var(--muted); }
+  .small { font-size: 28px; color: var(--muted); }
+  .pill { display: inline-flex; gap: 14px; align-items: center; padding: 14px 28px; border-radius: 999px; border: 2px solid var(--ink); background: #fff; font-family: PlexMono; font-size: 34px; font-weight: 500; }
+  .stage-in { opacity: 0; }
+
+  /* Drawn screens: a Windows-style "unknown publisher" box and the installer. */
+  .desk { position: absolute; inset: 0; background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #60a5fa 100%); }
+  .ss { position: absolute; left: 610px; top: 190px; width: 700px; height: 620px; background: #0b5cad; color: #fff; padding: 56px 60px; font-family: 'Segoe UI', Plex, sans-serif; box-shadow: 0 30px 80px rgba(0,0,0,0.35); }
+  .ss h1 { font-size: 40px; font-weight: 300; margin-bottom: 26px; }
+  .ss p { font-size: 22px; line-height: 1.5; font-weight: 300; }
+  .ss .link { position: absolute; left: 60px; top: 300px; font-size: 22px; text-decoration: underline; }
+  .ss .meta { position: absolute; left: 60px; top: 300px; font-size: 22px; line-height: 1.8; display: none; }
+  .ss .btns { position: absolute; right: 40px; bottom: 36px; display: flex; gap: 16px; }
+  .ss .btn { width: 190px; height: 52px; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; background: transparent; }
+  .ss .btn.run { display: none; background: #fff; color: #0b5cad; }
+  .inst { position: absolute; left: 540px; top: 200px; width: 840px; height: 600px; background: #f3f3f3; border: 1px solid #888; box-shadow: 0 30px 80px rgba(0,0,0,0.35); font-family: 'Segoe UI', Plex, sans-serif; color: #111; }
+  .inst .tb { height: 44px; background: #fff; border-bottom: 1px solid #ddd; display: flex; align-items: center; padding: 0 18px; font-size: 18px; gap: 10px; }
+  .inst .tb img { width: 22px; height: 22px; }
+  .inst .head { height: 110px; background: #fff; border-bottom: 1px solid #ddd; padding: 22px 30px; }
+  .inst .head b { display: block; font-size: 22px; font-weight: 600; }
+  .inst .head span { font-size: 18px; color: #444; }
+  .inst .body { padding: 34px 40px; font-size: 20px; line-height: 1.9; }
+  .inst .radio { display: flex; align-items: center; gap: 12px; }
+  .inst .radio i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #333; display: inline-block; position: relative; }
+  .inst .radio i.on::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: #111; }
+  .inst .bar { margin-top: 22px; height: 26px; background: #e2e2e2; border: 1px solid #bbb; }
+  .inst .bar span { display: block; height: 100%; width: 0; background: #06b025; }
+  .inst .foot { position: absolute; left: 0; right: 0; bottom: 0; height: 80px; border-top: 1px solid #ddd; display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding: 0 24px; }
+  .inst .b { width: 130px; height: 40px; border: 1px solid #adadad; background: #e1e1e1; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .inst .b.primary { border: 2px solid #0078d4; }
+  .inst .check { display: flex; align-items: center; gap: 12px; }
+  .inst .check i { width: 20px; height: 20px; border: 2px solid #0078d4; background: #0078d4; color: #fff; font-style: normal; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+
+<div id="win">
+  <div id="cam">
+    <div class="mock" id="mock-smartscreen">
+      <div class="desk"></div>
+      <div class="ss" id="ss">
+        <h1>Windows protected your PC</h1>
+        <p>Microsoft Defender SmartScreen prevented an unrecognized app from starting. Running this app might put your PC at risk.</p>
+        <div class="link" id="ss-link">More info</div>
+        <div class="meta" id="ss-meta">App: Waymark-Setup-0.1.3.exe<br />Publisher: Unknown publisher</div>
+        <div class="btns"><div class="btn run" id="ss-run">Run anyway</div><div class="btn">Don't run</div></div>
+      </div>
+    </div>
+    <div class="mock" id="mock-installer">
+      <div class="desk"></div>
+      <div class="inst" id="inst">
+        <div class="tb"><img src="../../public/favicon.svg" />Waymark Setup</div>
+        <div class="head"><b id="i-h">Choose Installation Options</b><span id="i-s">Who should this application be installed for?</span></div>
+        <div class="body" id="i-body"></div>
+        <div class="foot"><div class="b" id="i-back">&lt; Back</div><div class="b primary" id="i-next">Next &gt;</div><div class="b">Cancel</div></div>
+      </div>
+    </div>
+  </div>
+  <div id="overlay"><div id="glow"></div><div id="ripple"></div>
+    <svg id="cursor" viewBox="0 0 40 40"><path d="M6 4 L6 32 L13.5 25 L19 36 L24 33.6 L18.6 23 L29 23 Z" fill="#fff" stroke="#111" stroke-width="2.4" stroke-linejoin="round" /></svg>
+  </div>
+</div>
+
+<div id="bar"><div id="chip"><b id="chip-n">1</b><span id="chip-t">Install</span></div><div id="caption"></div></div>
+<div id="progress"></div>
+
+<div class="card" id="card-title">
+  <img class="logo stage-in" data-in="0.15" src="../../public/favicon.svg" />
+  <div class="big stage-in" data-in="0.45" style="margin-top: 26px">Waymark</div>
+  <div class="tag stage-in" data-in="0.9" style="margin-top: 10px">Your study roadmap. Your notes. Your AI.</div>
+  <div class="small stage-in" data-in="1.6" style="margin-top: 46px">How to install it and use it, in 2 minutes</div>
+</div>
+<div class="card" id="card-end">
+  <img class="logo stage-in" data-in="0.1" src="../../public/favicon.svg" style="width: 96px; height: 96px" />
+  <div class="tag stage-in" data-in="0.35" style="margin-top: 24px; color: var(--fg); font-weight: 600; font-size: 56px">Free · Offline · Your notes stay yours</div>
+  <div class="small stage-in" data-in="1.0" style="margin-top: 46px">Download it</div>
+  <div class="pill stage-in" data-in="1.2" style="margin-top: 14px">github.com/csdeepak/scratcher.ai</div>
+  <div class="small stage-in" data-in="2.0" style="margin-top: 40px">Then tell me what to improve: ⋯ → Send feedback</div>
+</div>
+<div id="chapter"><div class="inner"><div class="num" id="ch-n">1</div><div class="t" id="ch-t">Install</div></div></div>
+
+<script src="timeline.js"></script>
+<script src="rects.js"></script>
+</body>
+</html>
