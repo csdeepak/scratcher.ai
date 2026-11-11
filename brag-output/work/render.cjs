@@ -1,0 +1,58 @@
+// Renders stage.html frame by frame into ffmpeg (or into still PNGs with --stills=t1,t2,...).
+// Run: npx electron brag-output/work/render.cjs [--stills=3,12.5] [--out=work/video.mp4]
+const { app, BrowserWindow } = require('electron');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const DIR = __dirname;
+const T = (() => { const ctx = {}; require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, 'timeline.js'), 'utf8'), ctx); return ctx.TIMELINE; })();
+const args = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => { const [k, v] = a.slice(2).split('='); return [k, v ?? true]; }));
+const FPS = 30;
+
+const shots = JSON.parse(fs.readFileSync(path.join(DIR, 'shots', 'shots.json'), 'utf8'));
+fs.writeFileSync(path.join(DIR, 'rects.js'), `window.RECTS = ${JSON.stringify(shots)};\n`);
+
+app.disableHardwareAcceleration();
+app.whenReady().then(async () => {
+  try {
+    const win = new BrowserWindow({ show: false, width: 1920, height: 1080, useContentSize: true, enableLargerThanScreen: true, webPreferences: { offscreen: true, contextIsolation: false } });
+    win.webContents.setFrameRate(60);
+    win.setContentSize(1920, 1080);
+    await win.loadFile(path.join(DIR, 'stage.html'));
+    await win.webContents.executeJavaScript('window.ready');
+    const frame = async (t) => {
+      await win.webContents.executeJavaScript(`render(${t}); new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+      return win.webContents.capturePage();
+    };
+    if (args.stills) {
+      const outDir = path.join(DIR, 'stills');
+      fs.mkdirSync(outDir, { recursive: true });
+      for (const t of String(args.stills).split(',').map(Number)) {
+        const img = await frame(t);
+        fs.writeFileSync(path.join(outDir, `t${t.toFixed(1).padStart(5, '0')}.png`), img.toPNG());
+      }
+      console.log('stills done');
+    } else {
+      const out = path.resolve(args.out ?? path.join(DIR, 'video.mp4'));
+      const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgra', '-s', '1920x1080', '-r', String(FPS), '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p', out], { stdio: ['pipe', 'inherit', 'inherit'] });
+      const n = Math.round(T.TOTAL * FPS);
+      const started = Date.now();
+      for (let i = 0; i < n; i++) {
+        const img = await frame(i / FPS);
+        const { width, height } = img.getSize();
+        let buf = img.toBitmap();
+        if (width !== 1920 || height !== 1080) buf = img.resize({ width: 1920, height: 1080 }).toBitmap();
+        if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
+        if (i % 300 === 0) console.log(`frame ${i}/${n} (${((Date.now() - started) / 1000).toFixed(0)}s)`);
+      }
+      ff.stdin.end();
+      await new Promise((r) => ff.on('close', r));
+      console.log('video done', out);
+    }
+  } catch (e) {
+    console.error(e);
+    process.exitCode = 1;
+  }
+  app.quit();
+});
