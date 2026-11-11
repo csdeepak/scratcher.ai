@@ -129,9 +129,14 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const smooth = (a, b, t) => clamp((t - a) / (b - a), 0, 1);
 
-const rectsFor = (shot) => window.RECTS[shot]?.rects ?? {};
+// Rectangles on the drawn screens (page space), alongside the captured ones.
+const MOCK = {
+  smartscreen: { moreinfo: { x: 670, y: 494, w: 120, h: 30 }, runanyway: { x: 870, y: 734, w: 190, h: 52 } },
+  installer: { next: { x: 1000, y: 735, w: 130, h: 40 }, finish: { x: 1000, y: 735, w: 130, h: 40 } },
+};
+const rectsFor = (shot) => (MOCK[shot] ?? window.RECTS[shot]?.rects ?? {});
 
-for (const s of T.SCENES) if (s.shot && !['smartscreen', 'installer'].includes(s.shot) && !document.querySelector(`img[data-shot="${s.shot}"]`)) {
+for (const s of T.SCENES) if (s.shot && !MOCK[s.shot] && !document.querySelector(`img[data-shot="${s.shot}"]`)) {
   const img = document.createElement('img');
   img.className = 'shot';
   img.dataset.shot = s.shot;
@@ -184,6 +189,39 @@ function cursorAt(scene, t) {
   return { ...pts[pts.length - 1][1], a: 1 };
 }
 
+function drawMocks(scene, t) {
+  // SmartScreen: "More info" reveals the publisher and Run anyway; after Run anyway it closes.
+  const [more, run] = T.SCENES.find((s) => s.shot === 'smartscreen').clicks;
+  const after = t >= more;
+  $('ss-link').style.display = after ? 'none' : 'block';
+  $('ss-meta').style.display = after ? 'block' : 'none';
+  $('ss-run').style.display = after ? 'flex' : 'none';
+  $('ss').style.opacity = String(1 - smooth(run + 0.15, run + 0.5, t));
+  // Installer: options → installing → finished.
+  const [next, finish] = T.SCENES.find((s) => s.shot === 'installer').clicks;
+  const doneAt = next + 2.5;
+  let head, sub, body, nextLabel = 'Next &gt;';
+  if (t < next) {
+    head = 'Choose Installation Options';
+    sub = 'Who should this application be installed for?';
+    body = `<div class="radio"><i></i>Anyone who uses this computer (all users)</div><div class="radio"><i class="on"></i>Only for me</div><div style="font-size:17px;color:#555;margin-top:10px">Fresh install for current user only.</div>`;
+  } else if (t < doneAt) {
+    head = 'Installing';
+    sub = 'Please wait while Waymark is being installed.';
+    body = `Extract: app-64.7z… <div class="bar"><span style="width:${Math.round(100 * ease(smooth(next + 0.2, doneAt - 0.2, t)))}%"></span></div>`;
+  } else {
+    head = 'Completing Waymark Setup';
+    sub = 'Waymark has been installed on your computer.';
+    body = `Click Finish to close Setup.<div class="check" style="margin-top:18px"><i>✓</i>Run Waymark</div>`;
+    nextLabel = 'Finish';
+  }
+  $('i-h').textContent = head;
+  $('i-s').textContent = sub;
+  $('i-body').innerHTML = body;
+  $('i-next').innerHTML = nextLabel;
+  $('inst').style.opacity = String(1 - smooth(finish + 0.15, finish + 0.5, t));
+}
+
 function caption(text) {
   return text.replace(/</g, '&lt;').replace(/(\$[^$]+\$|github\.com\/[\w./-]+|Waymark-Setup \.exe|\.dmg|\.AppImage)/g, '<code>$1</code>');
 }
@@ -219,6 +257,7 @@ window.render = function (t) {
     const fin = prev && prev.shot !== scene.shot ? smooth(scene.from, scene.from + 0.28, t) : 1;
     const fout = next && next.shot !== scene.shot ? 1 - smooth(scene.to - 0.22, scene.to, t) : 1;
     $('cam').style.opacity = String(Math.min(fin, fout));
+    if (scene.shot === 'smartscreen' || scene.shot === 'installer') drawMocks(scene, t);
     // Highlight
     const g = $('glow');
     if (scene.glow) {
