@@ -21,9 +21,20 @@ app.whenReady().then(async () => {
     win.setContentSize(1920, 1080);
     await win.loadFile(path.join(DIR, 'stage.html'));
     await win.webContents.executeJavaScript('window.ready');
+    // Frames come from the offscreen paint stream: after render(t), wait for paints that started
+    // after it (forcing them with invalidate) so the picture is never one step behind.
+    let latest = null;
+    let waiter = null;
+    win.webContents.on('paint', (_e, _dirty, image) => {
+      latest = image;
+      if (waiter) { const w = waiter; waiter = null; w(); }
+    });
+    const nextPaint = () => new Promise((r) => { waiter = r; win.webContents.invalidate(); });
     const frame = async (t) => {
       await win.webContents.executeJavaScript(`render(${t}); new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
-      return win.webContents.capturePage();
+      await nextPaint();
+      await nextPaint();
+      return latest;
     };
     if (args.stills) {
       const outDir = path.join(DIR, 'stills');
