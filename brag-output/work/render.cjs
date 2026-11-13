@@ -40,6 +40,8 @@ app.whenReady().then(async () => {
       const outDir = path.join(DIR, 'stills');
       fs.mkdirSync(outDir, { recursive: true });
       for (const t of String(args.stills).split(',').map(Number)) {
+        await frame(t);
+        await new Promise((r) => setTimeout(r, 500));
         const img = await frame(t);
         fs.writeFileSync(path.join(outDir, `t${t.toFixed(1).padStart(5, '0')}.png`), img.toPNG());
       }
