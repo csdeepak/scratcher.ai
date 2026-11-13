@@ -72,7 +72,7 @@
     },
     {
       from: 51.6, to: 57, shot: 'new-roadmap',
-      views: [[51.6, 'full'], [52.8, ['create', 1150, 0.25]]],
+      views: [[51.6, 'full'], [52.8, ['title', 1250, 0.4]]],
       cursor: [[52.2, 'title'], [55.6, 'create']], clicks: [56.2], glow: ['title', 52.8, 55],
       caption: 'Pick Learning (or General), type a name, choose a colour, then Create roadmap.',
     },
@@ -105,7 +105,7 @@
       from: 77, to: 82, shot: 'editor',
       views: [[77, ['bar', 980, 0.3]]],
       glow: ['bar', 77.8, 82],
-      caption: 'Click to write. A formatting bar appears; maths works too: $a^2 + b^2 = c^2$.',
+      caption: 'Click to write. A formatting bar appears, and maths and code render as you type.',
     },
     {
       from: 82, to: 85.4, shot: 'notes',
