@@ -72,6 +72,54 @@ const master = (t) => Math.min(1, t / 2.5) * Math.min(1, (T.TOTAL - t) / 3.5) * 
   }
 }
 
+// 3. Soft kick on beats 1 and 3, a light shaker on the off-beats, from bar 4.
+for (let b = 0; ; b++) {
+  const t0 = BAR * 4 + b * BEAT;
+  if (t0 > 119.5) break;
+  if (b % 2 === 0) {
+    let ph = 0;
+    for (let j = 0; j < SR * 0.35; j++) {
+      const t = j / SR;
+      ph += (45 + 70 * Math.exp(-t * 30)) / SR;
+      add(Math.round(t0 * SR) + j, Math.sin(2 * Math.PI * ph) * Math.exp(-t * 9) * 0.16 * master(t0));
+    }
+  }
+  let hp = 0, prev = 0;
+  const th = t0 + BEAT / 2;
+  for (let j = 0; j < SR * 0.08; j++) {
+    const n = rnd();
+    hp = 0.9 * (hp + n - prev);
+    prev = n;
+    const v = hp * Math.exp(-(j / SR) * 60) * 0.025 * master(th);
+    add(Math.round(th * SR) + j, v * 0.8, v);
+  }
+}
+
+// 4. UI clicks: a short, bright tick with a tiny body.
+for (const c of T.CLICKS) {
+  for (let j = 0; j < SR * 0.06; j++) {
+    const t = j / SR;
+    const v = (Math.sin(2 * Math.PI * 2400 * t) * Math.exp(-t * 160) * 0.22 + Math.sin(2 * Math.PI * 900 * t) * Math.exp(-t * 90) * 0.18);
+    add(Math.round(c * SR) + j, v);
+  }
+}
+
+// 5. Whoosh into each chapter card (and the end card): band-passed noise swelling over 0.6 s.
+for (const at of [...T.CHAPTERS.map((c) => c.at), 120.6]) {
+  const start = at - 0.45, len = 0.9;
+  let lp1 = 0, lp2 = 0;
+  for (let j = 0; j < SR * len; j++) {
+    const t = j / SR, p = t / len;
+    const env = Math.sin(Math.PI * Math.pow(p, 0.8)) ** 2;
+    const n = rnd();
+    const k = 0.02 + 0.18 * p;
+    lp1 += k * (n - lp1);
+    lp2 += k * (lp1 - lp2);
+    const v = (lp1 - lp2) * env * 0.5;
+    add(Math.round(start * SR) + j, v * (1 - p * 0.6), v * (0.4 + p * 0.6));
+  }
+}
+
 // Write 16-bit WAV with a gentle peak limit.
 let peak = 0;
 for (let i = 0; i < N; i++) peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
