@@ -103,7 +103,7 @@ const SHOTS = [
       `await v.until(() => document.querySelectorAll('.react-flow__node').length >= 4)`,
       `await v.wait(800); document.querySelector('.react-flow__node[data-id="cp-dslinked"]').focus(); await v.wait(200)`,
       { key: 'a' },
-      `await v.until(() => document.querySelector('.react-flow__node textarea, .react-flow__node input')); await v.wait(400)`,
+      `await v.until(() => document.querySelector('.react-flow__node textarea, .react-flow__node input')); await v.wait(400); const el = document.querySelector('.react-flow__node textarea, .react-flow__node input'); el.focus(); el.select()`,
       { insertText: 'Singly linked lists' },
       `await v.wait(600)`,
     ],
