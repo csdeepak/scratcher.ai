@@ -29,7 +29,12 @@ app.whenReady().then(async () => {
       latest = image;
       if (waiter) { const w = waiter; waiter = null; w(); }
     });
-    const nextPaint = () => new Promise((r) => { waiter = r; win.webContents.invalidate(); });
+    // A paint normally lands within a frame; if none comes, fall back to capturePage rather than hang.
+    const nextPaint = () => new Promise((r) => {
+      const timer = setTimeout(async () => { waiter = null; latest = await win.webContents.capturePage(); r(); }, 250);
+      waiter = () => { clearTimeout(timer); r(); };
+      win.webContents.invalidate();
+    });
     const frame = async (t) => {
       await win.webContents.executeJavaScript(`render(${t}); new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
       await nextPaint();
