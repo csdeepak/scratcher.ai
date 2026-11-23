@@ -23,7 +23,7 @@ const CHORDS = [[48, 55, 60, 64, 67], [43, 55, 59, 62, 67], [45, 57, 60, 64, 69]
 const chordAt = (t) => CHORDS[Math.floor(t / (BAR * 2)) % 4];
 
 // Master envelope: rise in, settle under captions, swell on the end card, fade out.
-const master = (t) => Math.min(1, t / 2.5) * Math.min(1, (T.TOTAL - t) / 3.5) * (t > 120.6 ? 1.15 : 1);
+const master = (t) => Math.min(1, t / 2.5) * Math.min(1, (T.TOTAL - t) / 3.5) * (t > T.END ? 1.15 : 1);
 
 // 1. Pad: detuned saws through a soft one-pole low-pass, crossfaded between chords.
 {
@@ -59,7 +59,7 @@ const master = (t) => Math.min(1, t / 2.5) * Math.min(1, (T.TOTAL - t) / 3.5) * 
   for (let n = 0; ; n++) {
     const t0 = BAR + n * (BEAT / 2);
     if (t0 > T.TOTAL - 2) break;
-    if (t0 > 120.6 && t0 < 121.2) continue;
+    if (t0 > T.END && t0 < T.END + 0.6) continue;
     const chord = chordAt(t0);
     const m = chord[pattern[n % 8]] + 12;
     const f = hz(m), pan = 0.5 + 0.3 * Math.sin(n * 0.9);
@@ -75,7 +75,7 @@ const master = (t) => Math.min(1, t / 2.5) * Math.min(1, (T.TOTAL - t) / 3.5) * 
 // 3. Soft kick on beats 1 and 3, a light shaker on the off-beats, from bar 4.
 for (let b = 0; ; b++) {
   const t0 = BAR * 4 + b * BEAT;
-  if (t0 > 119.5) break;
+  if (t0 > T.END - 1) break;
   if (b % 2 === 0) {
     let ph = 0;
     for (let j = 0; j < SR * 0.35; j++) {
@@ -105,7 +105,7 @@ for (const c of T.CLICKS) {
 }
 
 // 5. Whoosh into each chapter card (and the end card): band-passed noise swelling over 0.6 s.
-for (const at of [...T.CHAPTERS.map((c) => c.at), 120.6]) {
+for (const at of [...T.CHAPTERS.map((c) => c.at), T.END]) {
   const start = at - 0.45, len = 0.9;
   let lp1 = 0, lp2 = 0;
   for (let j = 0; j < SR * len; j++) {

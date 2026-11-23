@@ -297,7 +297,7 @@ window.render = function (t) {
     $('chip-n').textContent = ch.n;
     $('chip-t').textContent = ch.title;
   }
-  $('chip').style.visibility = ch && t < 120.6 ? 'visible' : 'hidden';
+  $('chip').style.visibility = ch && t < T.END ? 'visible' : 'hidden';
   if (scene.caption) {
     const chStart = T.CHAPTERS.find((c) => c.at === scene.from);
     const appear = scene.from + (chStart ? 1.25 : 0.3);
@@ -311,7 +311,7 @@ window.render = function (t) {
   } else $('caption').style.opacity = '0';
   // Chapter progress
   [...$('progress').children].forEach((el, i) => {
-    const a = T.CHAPTERS[i].at, b = T.CHAPTERS[i + 1]?.at ?? 120.6;
+    const a = T.CHAPTERS[i].at, b = T.CHAPTERS[i + 1]?.at ?? T.END;
     el.firstChild.style.width = `${Math.round(smooth(a, b, t) * 100)}%`;
   });
   $('progress').style.opacity = inApp ? '1' : '0';
