@@ -16,7 +16,7 @@ fs.writeFileSync(path.join(DIR, 'rects.js'), `window.RECTS = ${JSON.stringify(sh
 app.disableHardwareAcceleration();
 app.whenReady().then(async () => {
   try {
-    const win = new BrowserWindow({ show: false, width: 1920, height: 1080, useContentSize: true, enableLargerThanScreen: true, webPreferences: { offscreen: true, contextIsolation: false } });
+    const win = new BrowserWindow({ show: false, width: 1920, height: 1080, useContentSize: true, enableLargerThanScreen: true, webPreferences: { offscreen: true, contextIsolation: false, backgroundThrottling: false } });
     win.webContents.setFrameRate(60);
     win.setContentSize(1920, 1080);
     await win.loadFile(path.join(DIR, 'stage.html'));
@@ -36,7 +36,8 @@ app.whenReady().then(async () => {
       win.webContents.invalidate();
     });
     const frame = async (t) => {
-      await win.webContents.executeJavaScript(`render(${t}); new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`);
+      // Animation frames can stall in a hidden offscreen window, so every wait is capped.
+      await win.webContents.executeJavaScript(`render(${t}); new Promise(r => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(() => requestAnimationFrame(f)); setTimeout(f, 80); })`);
       await nextPaint();
       await nextPaint();
       return latest;
