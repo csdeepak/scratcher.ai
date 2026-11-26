@@ -2,7 +2,7 @@ WhatsApp / Discord (class groups)
 ---------------------------------
 I built Waymark, a free study app for turning any subject into a roadmap of topics, with a notebook page for each one. Notes, PDFs, maths, YouTube links, and your AI (Claude, ChatGPT, Gemini) can study with you and write session notes, but only you mark progress.
 
-2-minute video on how to install and use it is attached.
+2½-minute video (with voiceover) on how to install and use it is attached.
 Download (Windows / Mac / Linux): https://github.com/csdeepak/scratcher.ai/releases/latest
 
 Try it for a week and tell me what to change: in the app, ⋯ → Send feedback.
@@ -12,16 +12,16 @@ LinkedIn
 I've been building Waymark, a local-first study notebook: every subject becomes a map of checkpoints, each with its own page for notes, PDFs and progress. It works with the AI you already use: Claude, ChatGPT/Codex, Cursor or Gemini read and write the same folder, and every change they make waits in Review for you to keep or revert.
 
 Free, offline, and your notes stay plain Markdown files on your computer.
-Here's a 2-minute walkthrough, from install to your first AI study session. I'm sharing it with classmates and juniors first. If you try it, I'd love your feedback.
+Here's a 2½-minute walkthrough, from install to your first AI study session. I'm sharing it with classmates and juniors first. If you try it, I'd love your feedback.
 
 https://github.com/csdeepak/scratcher.ai
 
 Chapters
 --------
 0:00 What Waymark is
-0:08 Install (and the "unknown publisher" warning)
-0:30 First start: workspace folder and connecting your AI
-0:48 Make a roadmap
-1:08 Notebook pages: notes, maths, videos, PDFs
-1:28 Study with your AI: session prompts, wrap-up, Review
-1:50 Progress, export and sending feedback
+0:12 Install (and the "unknown publisher" warning)
+0:37 First start: workspace folder and connecting your AI
+0:59 Make a roadmap
+1:21 Notebook pages: notes, maths, videos, PDFs
+1:46 Study with your AI: session prompts, wrap-up, Review
+2:11 Progress, export and sending feedback
