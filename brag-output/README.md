@@ -29,3 +29,22 @@ Only the scripts live in git. Renders, audio, screenshots and the demo workspace
 | `work/mux.mjs` | Joins frames and audio into `brag.mp4`, poster first |
 | `work/build.mjs` | Runs everything from retiming to `brag.mp4` |
 | `work/sheet.sh` | Tiles stills into one contact sheet for a quick look |
+
+## Rebuilding it
+
+Run everything from the repository root.
+
+1. **Demo content.** Start the throwaway server (`waymark-video` in `.claude/launch.json`, port
+   4319, workspace `brag-output/work/ws`), then fill it:
+   `node brag-output/work/prep.mjs <a workspace folder that has roadmaps/ml>`.
+   Never point the server at a real workspace: the capture adds checkpoints and notes.
+2. **Screens.** `npx electron brag-output/work/capture.cjs --only=<shot>`, one shot per run (some
+   pages crash the next capture if they share a process). Each run updates `shots/shots.json`.
+3. **Voice.** `python brag-output/work/voice.py` (default voice `en-US-AndrewNeural`, a little
+   faster and higher for energy). Pass another voice name to change it.
+4. **Video.** `node brag-output/work/build.mjs`, or `node brag-output/work/build.mjs "song.m4a"`
+   to use a song instead of the synthesised music.
+
+To check pictures without rendering the whole video:
+`npx electron brag-output/work/render.cjs --stills=12.5,40,95`, then
+`bash brag-output/work/sheet.sh brag-output/work/sheet/check.png brag-output/work/stills/*.png`.
