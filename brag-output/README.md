@@ -1,0 +1,31 @@
+# Waymark tutorial video
+
+The kit that makes the 2½-minute "install and use Waymark" video for students: the real app is
+captured screen by screen, then a small HTML stage animates a camera, cursor and captions over
+those screens, and Electron renders it frame by frame into ffmpeg.
+
+Only the scripts live in git. Renders, audio, screenshots and the demo workspace are ignored
+(see `.gitignore`), so run the steps below to get them back.
+
+## What's here
+
+| File | What it does |
+| --- | --- |
+| `brag-plan.md` | The first script: a 25-second launch cut, scene by scene |
+| `share-copy.txt` | Messages to post with the video (WhatsApp, LinkedIn) and the chapter times |
+| `brag.jpg` | The poster, also used as the video's first frame |
+| `work/prep.mjs` | Fills a throwaway workspace with demo roadmaps, notes and a PDF |
+| `work/fake-desktop.cjs` | Stand-in for the desktop bridge, so first-start screens render in a plain window |
+| `work/capture.cjs` | Captures every screen at 2× and records where the buttons are |
+| `work/timeline.base.js` | The script as data: scenes, camera moves, cursor, clicks, captions |
+| `work/narration.json` | One spoken line per scene |
+| `work/voice.py` | Voices the narration and measures each clip |
+| `work/retime.mjs` | Stretches the scenes to fit the narration and writes `timeline.js` |
+| `work/stage.html` | Draws any moment of the video for a given time |
+| `work/render.cjs` | Renders the stage into frames (or stills for checking) |
+| `work/synth.mjs` | Synthesises a calm music bed with click and chapter sounds |
+| `work/make-bed.mjs` | Or turns a song of your own into the music bed |
+| `work/mix.mjs` | Puts the voice over the music, ducking the music while he speaks |
+| `work/mux.mjs` | Joins frames and audio into `brag.mp4`, poster first |
+| `work/build.mjs` | Runs everything from retiming to `brag.mp4` |
+| `work/sheet.sh` | Tiles stills into one contact sheet for a quick look |
