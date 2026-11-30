@@ -60,3 +60,14 @@ To check pictures without rendering the whole video:
   plays. The final mix is normalised to -16 LUFS, which suits phones and social feeds.
 - Only use a song you may share. A commercial track can get the video muted or blocked on
   LinkedIn or YouTube, and must never be committed here.
+
+## When something goes wrong
+
+- **The render stops partway** and the log goes quiet: the offscreen window stopped painting.
+  It happens when the render runs as a detached background job. Run it in a normal terminal;
+  `render.cjs` also caps every wait and logs `stalled … at frame N` if it gets stuck.
+- **A still shows the previous moment:** a newly shown 4K screenshot takes a beat to decode.
+  Stills mode already renders each time twice with a pause in between.
+- **Text in a shot looks wrong** (for example a new checkpoint still named "New checkpoint"):
+  an earlier capture left changes in the demo workspace. Delete the extra checkpoints, run
+  `prep.mjs` again, then recapture that one shot.
