@@ -48,3 +48,15 @@ Run everything from the repository root.
 To check pictures without rendering the whole video:
 `npx electron brag-output/work/render.cjs --stills=12.5,40,95`, then
 `bash brag-output/work/sheet.sh brag-output/work/sheet/check.png brag-output/work/stills/*.png`.
+
+## Voice and music
+
+- The narration is written for school and college students: short, upbeat lines, one per
+  scene. Each scene lasts at least as long as its line plus a breath, so the video length
+  follows the narration (`retime.mjs`).
+- The voices come from Microsoft's online neural speech service through `edge-tts`, so the
+  narration text is sent to Microsoft. Nothing else is.
+- The music is levelled to -21 LUFS, then ducked by a sidechain compressor whenever the voice
+  plays. The final mix is normalised to -16 LUFS, which suits phones and social feeds.
+- Only use a song you may share. A commercial track can get the video muted or blocked on
+  LinkedIn or YouTube, and must never be committed here.
