@@ -5,29 +5,11 @@ import { applyOps, parseChangeset } from '../src/shared/ops';
 import { computeProgress } from '../src/shared/tree';
 import { guardExternalEdit, guardNewCheckpoint } from '../src/shared/guard';
 import { parseBundle, toBundle } from '../src/shared/bundle';
-import type { Checkpoint, RoadmapMeta } from '../src/shared/model';
+import { makeCheckpoint, testMeta } from './fixtures';
 
 const learning = PROFILES.learning;
-const meta: RoadmapMeta = { id: 'rm-test0001', title: 'T', profile: 'learning', description: '', agentAccess: 'review', created: '2026-01-01', rev: 0, overview: '' };
-
-const base = (o: Partial<Checkpoint> & { id: string }): Checkpoint => ({
-  title: o.id,
-  parent: null,
-  order: 1,
-  summary: '',
-  status: 'not-started',
-  understanding: 'not-yet',
-  approved: false,
-  optional: false,
-  archived: false,
-  agentAccess: null,
-  prerequisites: [],
-  completion: '',
-  resources: [],
-  sections: {},
-  rev: 0,
-  ...o,
-});
+const meta = testMeta();
+const base = makeCheckpoint;
 
 describe('checkpoint files', () => {
   it('round-trips without loss, including code fences that contain "#" lines', () => {
