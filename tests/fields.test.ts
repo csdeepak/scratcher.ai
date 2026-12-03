@@ -27,3 +27,28 @@ describe('getField and setField', () => {
     expect(next.resources[0]!.title).toBe('Docs');
   });
 });
+
+describe('fieldEquals and diffCheckpoints', () => {
+  it('treats empty, missing and null as the same, and ignores line endings and outer spaces', () => {
+    expect(fieldEquals(undefined, '')).toBe(true);
+    expect(fieldEquals(null, '')).toBe(true);
+    expect(fieldEquals('a\r\nb  ', 'a\nb')).toBe(true);
+    expect(fieldEquals('a', 'b')).toBe(false);
+    expect(fieldEquals(0, '')).toBe(false);
+  });
+
+  it('compares lists and objects by value', () => {
+    expect(fieldEquals(['x', 'y'], ['x', 'y'])).toBe(true);
+    expect(fieldEquals(['x', 'y'], ['y', 'x'])).toBe(false);
+    expect(fieldEquals([], null)).toBe(false);
+  });
+
+  it('lists only the fields that changed, with copies of both values', () => {
+    const a = makeCheckpoint({ id: 'a', prerequisites: ['b'] });
+    const b = { ...a, title: 'Renamed', sections: { notes: 'new' } };
+    const changes = diffCheckpoints(a, b);
+    expect(changes.map((c) => c.field)).toEqual(['title', 'sections.notes']);
+    expect(changes[1]).toEqual({ field: 'sections.notes', before: '', after: 'new' });
+    expect(diffCheckpoints({ ...a, summary: 'Short' }, { ...a, summary: 'Short\r\n' })).toEqual([]);
+  });
+});
