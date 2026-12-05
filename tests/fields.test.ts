@@ -75,3 +75,21 @@ describe('who owns a field', () => {
     expect(isPureAppend('Line one', '')).toBe(false);
   });
 });
+
+describe('labels and human content', () => {
+  it('names fields the way the app shows them', () => {
+    expect(fieldLabel('completion')).toBe('Completion criterion');
+    expect(fieldLabel('parent')).toBe('Position (parent)');
+    expect(fieldLabel('sections.ownWords')).toBe('In my own words');
+    expect(fieldLabel('sections.known')).toBe('What I already know');
+  });
+
+  it('notices anything you wrote or decided, and nothing an agent wrote', () => {
+    expect(hasHumanContent(makeCheckpoint({ id: 'a' }))).toBe(false);
+    expect(hasHumanContent(makeCheckpoint({ id: 'a', sections: { content: 'Drafted', notes: '  ' } }))).toBe(false);
+    expect(hasHumanContent(makeCheckpoint({ id: 'a', sections: { notes: 'Mine' } }))).toBe(true);
+    expect(hasHumanContent(makeCheckpoint({ id: 'a', status: 'learning' }))).toBe(true);
+    expect(hasHumanContent(makeCheckpoint({ id: 'a', understanding: 'can-explain' }))).toBe(true);
+    expect(hasHumanContent(makeCheckpoint({ id: 'a', approved: true }))).toBe(true);
+  });
+});
