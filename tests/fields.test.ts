@@ -52,3 +52,26 @@ describe('fieldEquals and diffCheckpoints', () => {
     expect(diffCheckpoints({ ...a, summary: 'Short' }, { ...a, summary: 'Short\r\n' })).toEqual([]);
   });
 });
+
+describe('who owns a field', () => {
+  it('knows the fields only you may change', () => {
+    expect(isHumanField('status')).toBe(true);
+    expect(isHumanField('approved')).toBe(true);
+    expect(isHumanField('sections.notes')).toBe(true);
+    expect(isHumanField('sections.ownWords')).toBe(true);
+    expect(isHumanField('title')).toBe(false);
+    expect(isHumanField('sections.content')).toBe(false);
+    expect(isStructuralField('parent')).toBe(true);
+    expect(isStructuralField('order')).toBe(false);
+  });
+
+  it('accepts text added below yours as an append, and nothing else', () => {
+    expect(isPureAppend('Line one', 'Line one\nLine two')).toBe(true);
+    expect(isPureAppend(undefined, 'First note')).toBe(true);
+    expect(isPureAppend('a\r\nb', 'a\nb\nc')).toBe(true);
+    expect(isPureAppend('Notes\n\n', 'Notes\nmore')).toBe(true);
+    expect(isPureAppend('Line one', 'Line one')).toBe(false);
+    expect(isPureAppend('Line one', 'Line 1\nLine two')).toBe(false);
+    expect(isPureAppend('Line one', '')).toBe(false);
+  });
+});
