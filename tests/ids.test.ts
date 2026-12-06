@@ -24,3 +24,18 @@ describe('ids', () => {
     expect(isValidId(42)).toBe(false);
   });
 });
+
+describe('hashText', () => {
+  it('is the 32-bit FNV-1a hash plus the length', () => {
+    expect(hashText('')).toBe('811c9dc5:0');
+    expect(hashText('a')).toBe('e40c292c:1');
+    expect(hashText('x'.repeat(40)).endsWith(':14')).toBe(true);
+  });
+
+  it('is stable and changes with any edit', () => {
+    const note = 'Gradient descent: step against the slope.';
+    expect(hashText(note)).toBe(hashText(note));
+    expect(hashText(note)).not.toBe(hashText(note.replace('slope', 'Slope')));
+    expect(hashText('ab')).not.toBe(hashText('ba'));
+  });
+});
