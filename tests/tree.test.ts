@@ -37,3 +37,18 @@ describe('childrenIndex and createsCycle', () => {
     expect(ids(childrenIndex(cps).get('')!)).toEqual(['x', 'y']);
   });
 });
+
+describe('ancestors and descendants', () => {
+  it('walks up from the top and down depth first', () => {
+    const cps = tree();
+    expect(ids(ancestors(cps, 'd'))).toEqual(['a', 'c']);
+    expect(ancestors(cps, 'a')).toEqual([]);
+    expect(ids(descendants(cps, 'a'))).toEqual(['c', 'd', 'b']);
+    expect(descendants(cps, 'b')).toEqual([]);
+  });
+
+  it('stops at a loop instead of running forever', () => {
+    const cps = { x: makeCheckpoint({ id: 'x', parent: 'y' }), y: makeCheckpoint({ id: 'y', parent: 'x' }) };
+    expect(ids(ancestors(cps, 'x'))).toEqual(['y']);
+  });
+});
