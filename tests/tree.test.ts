@@ -1,0 +1,39 @@
+// The checkpoint tree: children, cycles, ancestors and inherited agent access (src/shared/tree.ts).
+
+import { describe, expect, it } from 'vitest';
+import { ancestors, childrenIndex, createsCycle, descendants, effectiveAccess, type CheckpointMap } from '../src/shared/tree';
+import { makeCheckpoint, testMeta } from './fixtures';
+
+// a ─┬─ c ── d
+//     └─ b
+// e (its parent "zz" does not exist)
+const tree = (): CheckpointMap => ({
+  a: makeCheckpoint({ id: 'a' }),
+  b: makeCheckpoint({ id: 'b', parent: 'a', order: 2 }),
+  c: makeCheckpoint({ id: 'c', parent: 'a', order: 1 }),
+  d: makeCheckpoint({ id: 'd', parent: 'c' }),
+  e: makeCheckpoint({ id: 'e', parent: 'zz' }),
+});
+const ids = (list: { id: string }[]) => list.map((c) => c.id);
+
+describe('childrenIndex and createsCycle', () => {
+  it('orders children and moves orphans to the top level', () => {
+    const idx = childrenIndex(tree());
+    expect(ids(idx.get('')!)).toEqual(['a', 'e']);
+    expect(ids(idx.get('a')!)).toEqual(['c', 'b']);
+    expect(idx.get('b')).toBeUndefined();
+  });
+
+  it('refuses a parent that is the checkpoint itself or below it', () => {
+    const cps = tree();
+    expect(createsCycle(cps, 'a', 'a')).toBe(true);
+    expect(createsCycle(cps, 'a', 'd')).toBe(true);
+    expect(createsCycle(cps, 'b', 'c')).toBe(false);
+    expect(createsCycle(cps, 'd', null)).toBe(false);
+  });
+
+  it('shows checkpoints that point at each other at the top level instead of losing them', () => {
+    const cps = { x: makeCheckpoint({ id: 'x', parent: 'y' }), y: makeCheckpoint({ id: 'y', parent: 'x' }) };
+    expect(ids(childrenIndex(cps).get('')!)).toEqual(['x', 'y']);
+  });
+});
