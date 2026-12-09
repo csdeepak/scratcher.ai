@@ -52,3 +52,18 @@ describe('ancestors and descendants', () => {
     expect(ids(ancestors(cps, 'x'))).toEqual(['y']);
   });
 });
+
+describe('effectiveAccess', () => {
+  it('uses the nearest setting up the tree, else the roadmap default', () => {
+    const cps = tree();
+    const meta = testMeta({ agentAccess: 'review' });
+    expect(effectiveAccess(cps, meta, 'd')).toBe('review');
+    cps.a!.agentAccess = 'locked';
+    expect(effectiveAccess(cps, meta, 'd')).toBe('locked');
+    cps.c!.agentAccess = 'direct';
+    expect(effectiveAccess(cps, meta, 'd')).toBe('direct');
+    expect(effectiveAccess(cps, meta, 'b')).toBe('locked');
+    expect(effectiveAccess(cps, meta, 'e')).toBe('review');
+    expect(effectiveAccess(cps, meta, null)).toBe('review');
+  });
+});
