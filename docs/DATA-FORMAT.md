@@ -60,7 +60,7 @@ Front matter (YAML) + notebook sections (top-level `#` headings with fixed names
 | `parent` | id \| omitted | anyone (agents: prefer proposals) | omitted = main checkpoint |
 | `order` | number | anyone | position among siblings; decimals allowed |
 | `summary` | string | anyone | 1–2 sentences |
-| `status` | string | **human** | profile statuses (below); common aliases like `done`, `todo` are accepted |
+| `status` | string | **human** | profile statuses (below); common aliases like `done`, `todo` are accepted, as are `_` or spaces for `-` (`needs_review`) |
 | `understanding` | `not-yet` \| `can-explain` \| `can-apply` | **human** | learning profile |
 | `approved` | bool | **human** | approved content is protected from outside edits |
 | `optional` | bool | anyone | optional / alternative path, excluded from progress |

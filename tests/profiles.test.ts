@@ -27,3 +27,13 @@ describe('normaliseStatus', () => {
     expect(normaliseStatus('Blocked', general)).toBe('blocked');
   });
 });
+
+describe('normaliseStatus with underscores and spaces', () => {
+  it('accepts snake_case and spaced versions of every status', () => {
+    expect(normaliseStatus('not_started', PROFILES.general)).toBe('not-started');
+    expect(normaliseStatus('needs_review', PROFILES.learning)).toBe('needs-review');
+    expect(normaliseStatus('in_progress', PROFILES.general)).toBe('in-progress');
+    expect(normaliseStatus('in_progress', PROFILES.learning)).toBe('learning');
+    expect(normaliseStatus('Not Started', PROFILES.learning)).toBe('not-started');
+  });
+});

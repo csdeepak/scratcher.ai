@@ -176,15 +176,18 @@ export function normaliseStatus(raw: unknown, profile: Profile): string {
   if (typeof raw !== 'string' || !raw.trim()) return defaultStatus(profile);
   const s = raw.trim().toLowerCase();
   if (profile.statuses.some((d) => d.key === s)) return s;
-  const alias = STATUS_ALIASES[s] ?? STATUS_ALIASES[s.replace(/_/g, '-')];
+  // "not_started", "Needs Review" and "in progress" all mean the hyphenated key.
+  const k = s.replace(/[\s_]+/g, '-');
+  if (profile.statuses.some((d) => d.key === k)) return k;
+  const alias = STATUS_ALIASES[s] ?? STATUS_ALIASES[k];
   if (alias) {
     if (profile.statuses.some((d) => d.key === alias)) return alias;
     // learning profile has no "in-progress"; map to "learning"
     if (alias === 'in-progress' && profile.key === 'learning') return 'learning';
     if (alias === 'learning' || alias === 'practising') return 'in-progress';
   }
-  if (s === 'in-progress' && profile.key === 'learning') return 'learning';
-  if ((s === 'learning' || s === 'practising') && profile.key === 'general') return 'in-progress';
+  if (k === 'in-progress' && profile.key === 'learning') return 'learning';
+  if ((k === 'learning' || k === 'practising') && profile.key === 'general') return 'in-progress';
   return s;
 }
 
