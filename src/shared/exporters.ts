@@ -154,7 +154,12 @@ const STATUS_COLORS: Record<string, [string, string]> = {
 /** "../attachments/x.png" or "attachments/x.png" (as written in a checkpoint) → path inside the roadmap. */
 export function attachmentRel(src: string): string | null {
   const m = src.match(/^(?:\.\.\/)?(attachments\/[^?#]+)/);
-  return m ? decodeURI(m[1]!) : null;
+  if (!m) return null;
+  try {
+    return decodeURI(m[1]!);
+  } catch {
+    return m[1]!; // a name with a stray "%", e.g. "100%.png", is not percent-encoded
+  }
 }
 
 export function toHtml(
